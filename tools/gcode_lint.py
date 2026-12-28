@@ -72,6 +72,7 @@ def main():
     retr_g10 = 0
     manual_retract = 0
     pos_known = False
+    header_z = None                # height announced by the last ;Z: comment, until the first extrusion checks it
 
     with open(a.file, encoding="utf-8", errors="replace") as fh:
         lines = fh.read().splitlines()
@@ -80,6 +81,9 @@ def main():
         line = raw.split(";", 1)[0].strip()
         if raw.strip().startswith(";LAYER_CHANGE") or raw.strip().startswith(";LAYER:"):
             layers += 1
+        m = re.fullmatch(r";Z:\s*([\d.]+)", raw.strip())
+        if m:
+            header_z = float(m.group(1))
         if not line:
             continue
         parts = line.split(None, 1)
@@ -209,6 +213,9 @@ def main():
                     err(n, "single extrusion move of %.1f mm filament" % de)
             dist = math.hypot(nx - x, ny - y)
             if de > 0 and dist > 0.05 and ("X" in vals or "Y" in vals):
+                if header_z is not None and abs(nz - header_z) > 0.011:
+                    err(n, "extruding at Z%.2f but the layer header says Z%.2f" % (nz, header_z))
+                header_z = None
                 ext_len += dist
                 e_pos_total += de
                 max_e_ratio = max(max_e_ratio, de / dist)

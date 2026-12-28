@@ -99,6 +99,16 @@ The machine has a **nozzle brush and a purge bucket**. Goal: Bambu-style automat
 - **Resilience settings (63a5906):** `gear_from_filament_buffer_speed` 150->60 and accel 400->150, `gear_load_speed` 100->80, `gate_load_attempts` 3, `bowden_apply_correction` 1 (corrects a slip with extra gear moves), `bowden_move_error_tolerance` 60->30, `flowguard_encoder_mode` 1 (encoder-vs-extruder clog/tangle/runout detection during prints, static 20 mm; widen `flowguard_encoder_max_motion` if it false-triggers). Not changed: gear `run_current` 0.5 A (spreadcycle already), raise only if loads still skip after the buffer is sorted. Mechanical: fewer Pika wraps / a lower-drag buffer is the real fix.
 - Open: gate 1 gear calibration (`MMU_CALIBRATE_GEAR`, HH warns "gate 1 not calibrated"), gates 2-11 filament tests, PA/flow, bench swap test.
 
+## Session 2026-12-24 - ABS in ERCF bypass: calibrated and test print PASSED
+- **Access:** DNS for `voron24.jerrettdavis.com` is stale (10.0.0.151). Use `ssh -o HostKeyAlias=voron24.jerrettdavis.com jd@10.0.0.23`.
+- **Hot checks (bed 100, nozzle 120-150):** QGL 0.0088 mm after 3 corrections (first pass was out by 0.48 mm). `PROBE_ACCURACY` sd 0.0042, later 0.0015. Z must be re-homed after a QGL that moved the gantry (START_PRINT does it). First layer judged good by the user: `z_offset -0.375` unchanged.
+- **ABS at 245/100:** pressure advance **0.030** (in `variables.cfg`), flow ratio **0.958** (walls 0.89-0.90 mm vs 0.857 theory at 1.00). Flow is a slicer setting: put 0.958 in the Orca ABS filament.
+- **Test print:** `docs/orca-profile/test_box_25mm_ABS_bypass.gcode` (PLA box converted with `tools/plastic_swap.py`; `M221 S97.8` corrects its 0.98 slice). User verdict: looks good.
+- **Bypass procedure:** `MMU_SELECT_BYPASS` -> park over the bucket, `M109` -> hand-feed to the gears, slow `G1 E` steps -> `MMU_RECOVER LOADED=1`. START_PRINT then works as is. The encoder does see bypass filament, so FlowGuard stays useful.
+- **Bypass traps:** no bare `T0` in the G-code (it triggers an MMU tool change). `mmu_unload_on_end_print: True` runs `MMU_UNLOAD` (cutter) at END_PRINT; it was set False at runtime only this session, untested with the default. A bypass print turns `sync_to_extruder` off until the next Klipper restart: restart before going back to MMU prints.
+- **Tools:** `tools/make_bypass_calibration.py` (PA pattern + flow shell), `tools/plastic_swap.py`; `gcode_lint.py` now fails a file that extrudes at a different Z than its layer header (the first shell file had that bug and printed 49 layers at Z 0.2; TAP was rechecked and is fine).
+- **Open:** webcam is not on the USB bus (crowsnest failed); decide the END_PRINT unload behaviour for bypass; BoxTurtles are deferred. The Pi's repo is behind this branch and has local edits (`variables.cfg`, `moonraker.conf`, `save_variables.cfg`).
+
 ## Gotchas learned (save yourself time)
 - **Bash tool + heredocs:** `\n` inside Python/shell heredocs written through the Bash tool turns into real newlines (broke `tune_homing_speed.py` twice). Create/modify files with the Write/Edit tools, not shell heredocs, whenever strings contain `\n`.
 - Auto-mode permission denials occurred on some remote writes/restarts and a few "enable cutter" style actions; when the user says "go", it succeeded. Don't try to bypass a denial — explain and ask.
