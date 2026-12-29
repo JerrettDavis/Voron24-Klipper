@@ -1,0 +1,131 @@
+{
+ "bed_mesh": {
+  "source": "before the wizards",
+  "summary": "0.16 mm range at 60 C, right edge high",
+  "time": 1791997200
+ },
+ "belts": {
+  "source": "before the wizards",
+  "summary": "98.1 % alike",
+  "time": 1792087140
+ },
+ "bowden": {
+  "source": "before the wizards",
+  "summary": "972.9 mm, after the new tube",
+  "time": 1791950400
+ },
+ "encoder": {
+  "source": "before the wizards",
+  "summary": "0.9434",
+  "time": 1791943200
+ },
+ "extruder": {
+  "source": "before the wizards",
+  "summary": "22.27, 100 mm asked = 100 mm moved",
+  "time": 1791910800
+ },
+ "feeder_current": {
+  "source": "before the wizards",
+  "summary": "0.8 A; 0.3 stalled, 0.6 pulled",
+  "time": 1798308000
+ },
+ "first_layer": {
+  "source": "before the wizards",
+  "summary": "judged good at -0.375",
+  "time": 1798174020
+ },
+ "flow": {
+  "source": "before the wizards",
+  "summary": "ABS 0.958 (set in Orca); PLA not measured",
+  "time": 1798172940
+ },
+ "gear": {
+  "source": "before the wizards",
+  "summary": "22.523, 100.07 mm measured",
+  "time": 1791941400
+ },
+ "homing": {
+  "source": "before the wizards",
+  "summary": "60 mm/s, SGTHRS 145",
+  "time": 1791856800
+ },
+ "level": {
+  "source": "before the wizards",
+  "summary": "level to 0.009 mm hot, probe repeats to 0.0015 mm",
+  "time": 1798167600
+ },
+ "limits": {
+  "source": "before the wizards",
+  "summary": "acceleration 8000 passed, 10000 lost steps; top speed not tested",
+  "time": 1791858600
+ },
+ "mmu_speed": {
+  "source": "before the wizards",
+  "summary": "100 mm/s, passed on 11 gates; highest speed not searched",
+  "time": 1798394400
+ },
+ "motors": {
+  "source": "before the wizards",
+  "summary": "fans confirmed by eye; motors proven by homing, levelling and extruding",
+  "time": 1791910800
+ },
+ "pid_bed": {
+  "source": "before the wizards",
+  "summary": "tuned at 100 C",
+  "time": 1791864000
+ },
+ "pid_hotend": {
+  "source": "before the wizards",
+  "summary": "tuned at 250 C, fan 50 %",
+  "time": 1791865800
+ },
+ "pressure_advance": {
+  "source": "before the wizards",
+  "summary": "ABS 0.030, PLA 0.0324",
+  "time": 1798171200
+ },
+ "residual": {
+  "source": "before the wizards",
+  "summary": "32 mm",
+  "time": 1791952020
+ },
+ "selector": {
+  "source": "before the wizards",
+  "summary": "all 12 gates centred by hand",
+  "time": 1792026000
+ },
+ "selector_speed": {
+  "source": "before the wizards",
+  "summary": "40 mm/s, 100 lost steps",
+  "time": 1798394400
+ },
+ "sensors": {
+  "summary": "all sensors answer, 1 to check",
+  "time": 1798436502
+ },
+ "servo": {
+  "source": "before the wizards",
+  "summary": "up 132, down 90, move 128, tuned by hand",
+  "time": 1791939600
+ },
+ "shaper": {
+  "source": "before the wizards",
+  "summary": "X ei 63.2 Hz, Y mzv 35.8 Hz; the 10-15 retest suggested X mzv 50, not applied",
+  "time": 1791980580
+ },
+ "vibration": {
+  "source": "before the wizards",
+  "summary": "avoid 24, 38, 51, 77-79, 101 mm/s",
+  "time": 1792087980
+ },
+ "wheels": {
+  "source": "before the wizards",
+  "summary": "set by eye, one setting for all lanes; gate 9 left out",
+  "time": 1798394400
+ },
+ "z_offset": {
+  "source": "before the wizards",
+  "summary": "-0.375 kept, confirmed by a hot first layer",
+  "time": 1798169400
+ }
+}

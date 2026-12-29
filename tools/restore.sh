@@ -6,9 +6,10 @@
 #   steps: links      recreate the Klippain symlinks (config macros moonraker scripts) in printer_data/config
 #          klippain   clone ~/klippain_config if missing and check out the commit pinned in .VERSION
 #          happyhare  clone ~/Happy-Hare if missing and re-link its Klipper/Moonraker extras (install.sh -f)
+#          extras     copy our own Klipper modules and KlipperScreen page into place (tools/install-extras.sh)
 #          can0       install tools/system/can0 into /etc/network/interfaces.d (needs sudo)
 #          services   restart crowsnest + moonraker, and Klipper ONLY if the printer is idle
-#          all        klippain happyhare links can0 services (in that order)
+#          all        klippain happyhare links extras can0 services (in that order)
 #
 # Typical disaster recovery on a fresh Pi (after Klipper, Moonraker, Mainsail, Crowsnest via KIAUH):
 #   git clone https://github.com/JerrettDavis/voron24-klipper ~/printer_data/config   (move the old dir aside first)
@@ -60,6 +61,11 @@ step_links() {
   done
 }
 
+step_extras() {
+  say "Own Klipper modules and KlipperScreen page"
+  run "$CFG/tools/install-extras.sh"
+}
+
 step_can0() {
   say "can0 interface"
   src="$CFG/tools/system/can0"
@@ -87,9 +93,10 @@ for s in "$@"; do
     klippain)  step_klippain ;;
     happyhare) step_happyhare ;;
     links)     step_links ;;
+    extras)    step_extras ;;
     can0)      step_can0 ;;
     services)  step_services ;;
-    all)       step_klippain; step_happyhare; step_links; step_can0; step_services ;;
+    all)       step_klippain; step_happyhare; step_links; step_extras; step_can0; step_services ;;
     *) echo "unknown step: $s"; exit 2 ;;
   esac
 done

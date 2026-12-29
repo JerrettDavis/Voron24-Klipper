@@ -18,3 +18,12 @@ ShakeTune_results/
 .remember/
 __pycache__/
 firmware/*.old
+
+# Downloaded CAD and render cache (tools/explainers)
+.cache/
+
+# Tool caches, third-party manuals and slicer logs
+.scratch/
+.serena/
+.theme/
+/0*.log

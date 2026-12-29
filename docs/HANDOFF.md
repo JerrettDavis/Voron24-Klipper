@@ -99,6 +99,53 @@ The machine has a **nozzle brush and a purge bucket**. Goal: Bambu-style automat
 - **Resilience settings (63a5906):** `gear_from_filament_buffer_speed` 150->60 and accel 400->150, `gear_load_speed` 100->80, `gate_load_attempts` 3, `bowden_apply_correction` 1 (corrects a slip with extra gear moves), `bowden_move_error_tolerance` 60->30, `flowguard_encoder_mode` 1 (encoder-vs-extruder clog/tangle/runout detection during prints, static 20 mm; widen `flowguard_encoder_max_motion` if it false-triggers). Not changed: gear `run_current` 0.5 A (spreadcycle already), raise only if loads still skip after the buffer is sorted. Mechanical: fewer Pika wraps / a lower-drag buffer is the real fix.
 - Open: gate 1 gear calibration (`MMU_CALIBRATE_GEAR`, HH warns "gate 1 not calibrated"), gates 2-11 filament tests, PA/flow, bench swap test.
 
+## Session 2026-12-24 - ABS in ERCF bypass: calibrated and test print PASSED
+- **Access:** DNS for `voron24.jerrettdavis.com` is stale (10.0.0.151). Use `ssh -o HostKeyAlias=voron24.jerrettdavis.com jd@10.0.0.23`.
+- **Hot checks (bed 100, nozzle 120-150):** QGL 0.0088 mm after 3 corrections (first pass was out by 0.48 mm). `PROBE_ACCURACY` sd 0.0042, later 0.0015. Z must be re-homed after a QGL that moved the gantry (START_PRINT does it). First layer judged good by the user: `z_offset -0.375` unchanged.
+- **ABS at 245/100:** pressure advance **0.030** (in `variables.cfg`), flow ratio **0.958** (walls 0.89-0.90 mm vs 0.857 theory at 1.00). Flow is a slicer setting: put 0.958 in the Orca ABS filament.
+- **Test print:** `docs/orca-profile/test_box_25mm_ABS_bypass.gcode` (PLA box converted with `tools/plastic_swap.py`; `M221 S97.8` corrects its 0.98 slice). User verdict: looks good.
+- **Bypass procedure:** `MMU_SELECT_BYPASS` -> park over the bucket, `M109` -> hand-feed to the gears, slow `G1 E` steps -> `MMU_RECOVER LOADED=1`. START_PRINT then works as is. The encoder does see bypass filament, so FlowGuard stays useful.
+- **Bypass traps:** no bare `T0` in the G-code (it triggers an MMU tool change). `mmu_unload_on_end_print: True` runs `MMU_UNLOAD` (cutter) at END_PRINT; it was set False at runtime only this session, untested with the default. A bypass print turns `sync_to_extruder` off until the next Klipper restart: restart before going back to MMU prints.
+- **Tools:** `tools/make_bypass_calibration.py` (PA pattern + flow shell), `tools/plastic_swap.py`; `gcode_lint.py` now fails a file that extrudes at a different Z than its layer header (the first shell file had that bug and printed 49 layers at Z 0.2; TAP was rechecked and is fine).
+- **Open:** webcam is not on the USB bus (crowsnest failed); decide the END_PRINT unload behaviour for bypass; BoxTurtles are deferred. The Pi's repo is behind this branch and has local edits (`variables.cfg`, `moonraker.conf`, `save_variables.cfg`).
+
+## Session 2026-12-28 - 3D guides (nobody at the machine, nothing moved or heated)
+- 53 short films in `media/guides/`, rendered from the open CAD: how in `tools/explainers/README.md`. Installed to `~/printer_data/guides`.
+- Shown beside the wizard steps, on **Guides** and **Show me** in KlipperScreen > Calibrate, and at `/server/guide/`
+  (Moonraker component `guides`, Mainsail menu entry in `.theme/navi.json`).
+- Checked on the machine: guide browser, enlarged film, first steps of 4 wizards (then cancelled), web page. Checked in a container only: the last
+  two layout fixes and the "Show me" card. Not checked: films during real wizard runs, the Mainsail menu entry in a browser.
+- Files replaced on the Pi: `~/guides_backup_20261228-140743`.
+- Power: Home Assistant `switch.voron2_4`. Shut the Pi down through Moonraker first (`POST /machine/shutdown`).
+
+## Session 2026-12-28 - Spoolman and the lane pages
+- KlipperScreen > BoxTurtle: Load, Unload and Filament pages laid out like the boxes (Top row on top). How it works: `docs/SPOOLMAN.md`.
+- `SPOOL_SET` (`spoolman.cfg`), `spoolman_support: push`, Moonraker component `spool_sync` (a spool is in a lane or in a Bambu tray, not both).
+- Endpoint `spoolman-ha.jerrettdavis.com:8444` answers only to listed addresses. 10.0.0.23 must be in the label
+  `spoolman-ha-allow.ipwhitelist.sourcerange` on the Docker host; without it Moonraker logs "403 Forbidden".
+  Added 2026-12-28; the stack file before that is `docker-compose.yml.pre-spoolman-voron-20261228` beside it. The repo spoolman-homelab
+  does not have this address yet: running its publish script on a fresh stack leaves it out.
+- About 10 % of DNS answers get lost on the Pi's way to them. `spool_sync` sets RES_OPTIONS so lookups are repeated after 1 s, not 5 s.
+- Checked for real with spool 84 in gate 11 (put back afterwards): lane filled, tray left, lane freed by a tray, tray name kept.
+- Lane distances (`bt_follow.py`, `BT_LANES`): fixed once measured, every run compared. Simulated only, not yet run with filament.
+- KlipperScreen.conf: no square brackets in comments, KlipperScreen refuses the whole file.
+- Files replaced on the Pi: `~/spoolman_backup_20261228-184332`.
+
+## Session 2026-12-28: first ABS two-colour print, purge fix
+
+- **JDH emblem** (`tools/make_emblem_stl.py`, `tools/make_2color.py`, `docs/orca-profile/jdh_emblem_2color_ABS.gcode`): teal gate 0 + black gate 8, ABS 245/100, about 36 min of printing. Cancelled by accident at layer 5 and resumed from the exact line (motors still on, so position, QGL and mesh were kept). Gate 8 loaded to the nozzle on its first full load.
+- **Fault: purged plastic on top of the part.** Happy Hare's `_MMU_PURGE` pulls back only 2 mm and does not wait. The strand stayed on the nozzle, went to the brush, and the head then left from the far side of the brush straight to the part.
+- **Fix (`wipe.cfg`, hooks in `mmu/base/mmu_macro_vars.cfg`):** after a load, still over the bucket: pull back 10 mm, part fan 100 % for 6 s, fan off, scrub, back to the bucket, push the 10 mm back, 2 s, scrub again, leave from the bucket. Settings: `[gcode_macro _BUCKET]`.
+- **What got the plastic off (tried with hot black ABS):** pull-back + cooling + 2 x 6 brush strokes: no. Shaking 15 mm each side over the bucket: no. 12 strokes each way on the brush with the nozzle at 245 and the fan off: yes. So `variable_brushes` is 12 and the scrub runs with the fan off. The brush collects plastic: clean it now and then.
+- **Purge height** `purge_z` 15 (user confirmed). Loads and purges come down to it in tall prints too, unless a part is within 55 mm of the bucket.
+- **Everything but the cut happens over the bucket.** The cutter pin is at the front left; the filament is pulled back 25 mm over the bucket first.
+- `tools/test_purge.py` runs the real macros (13 tests; the old macros fail 6). It needs the printer's Klippain and Happy Hare macros.
+- **Status:** the reprint ran the complete new sequence twice (teal at the start, black at layer 9, about 2 min per change) without errors. **Confirmed by the user: the reprint came out without issues.**
+- Open: 2-3 % slip on most bowden unloads (gates 0 and 8): run the Servo grip wizard. TAP needed several re-probes before this print (QGL ended at 0.0125).
+- G-code files made by hand need a `; generated by OrcaSlicer ...` line, or Moonraker does not convert `T8` and the change is skipped (`Unknown command:"T8"`).
+- `SET_PAUSE_AT_LAYER MACRO=...` keeps its macro after it is switched off: reset it with `MACRO=PAUSE`. It also runs with the nozzle at the height of the finished layer, so do not use it for a colour change.
+- A RESTART reloads lane temperatures from Spoolman: gate 0 (spool 84, no temperature set) goes back to 200 °C.
+
 ## Gotchas learned (save yourself time)
 - **Bash tool + heredocs:** `\n` inside Python/shell heredocs written through the Bash tool turns into real newlines (broke `tune_homing_speed.py` twice). Create/modify files with the Write/Edit tools, not shell heredocs, whenever strings contain `\n`.
 - Auto-mode permission denials occurred on some remote writes/restarts and a few "enable cutter" style actions; when the user says "go", it succeeded. Don't try to bypass a denial — explain and ask.
@@ -106,6 +153,8 @@ The machine has a **nozzle brush and a purge bucket**. Goal: Bambu-style automat
 - `tools/tune_homing_speed.py` rewrites the managed block in `overrides.cfg` (speed + SGTHRS) on the Pi; commit it after a run.
 - **Never run Happy Hare's `./install.sh` / `-i`** (re-renders `mmu/base/*.cfg` from `.mmu_config`). Only `install.sh -f`.
 - Klippain's `G28` after a Klipper restart needs Z re-homed; restarts leave Z unhomed and motors idle — park Z high before restart if XY homing tests follow.
+- **Printer guard (2026-12-27):** `docs/PRINTER_GUARD.md`. Explains errors, repeats a scattered probe run once, watches the lane switches, optional vibration check. Its Moonraker part only acts when Klipper fails to start.
+- **Calibration wizards (2026-12-27):** `docs/CALIBRATION.md`. Their values are in `calibration_saved.cfg` and win over `overrides.cfg`; check there first when an edit has no effect.
 - **Applying calibration values:** edit `overrides.cfg` (Edit tool) → commit/push → `git stash; git pull --ff-only; git stash pop` on the Pi → `POST /printer/restart`. Don't use `SAVE_CONFIG`. The Pi's `save_variables.cfg` is always dirty (HH stats), and `tools/backup-calibration.sh --push` on the Pi creates commits ahead of your local clone — `git pull --rebase` locally before pushing.
 - **`ANGLE=` on `MMU_SERVO` is ignored and `SAVE=1` saves HH's last commanded angle** — set servo angles in `mmu_parameters_unit0.cfg` (+ `MMU_SERVO RESET=1` and restart), not with MMU_SERVO.
 - Auto-mode denied a sed edit of `save_variables.cfg` over ssh until the user explicitly approved it via the question tool — ask first for hand edits of HH vars.
