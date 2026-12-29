@@ -13,7 +13,8 @@ Klipper configuration, restore tooling and the full bring-up/calibration checkli
 | Config framework | [Klippain](https://github.com/Frix-x/klippain) (pinned in `.VERSION`) + [Happy Hare](https://github.com/moggieuk/Happy-Hare) v4 |
 | Camera | Logitech Brio 100 (USB) → Crowsnest/ustreamer → Mainsail |
 
-> **State as of 2026-10-12:** software stack up and `Printer is ready`; **nothing is calibrated yet**.
+> **State as of 2026-12-28:** 25 of the 32 setup steps are done; KlipperScreen > Calibrate shows each with its date and result.
+> Open: gear distance of gates 1-11, lane switches, feeder distance, print temperature, highest flow, retraction, vibration baseline.
 > **Picking this up in a new session? Read [`docs/HANDOFF.md`](docs/HANDOFF.md) (state, gotchas) and use [`docs/NEXT_SESSION_PROMPT.md`](docs/NEXT_SESSION_PROMPT.md).** Work through [Setup & calibration](#setup--calibration-in-order) top to bottom. Items in
 > [Open items](#open-items--verify-before-trusting-the-config) are config values that were reviewed
 > but need a physical check.
@@ -42,6 +43,7 @@ This repo **is** `~/printer_data/config` on the Pi (`origin` = `JerrettDavis/vor
 | `printer.cfg` | Entry point: Klippain feature includes (kinematics, TAP, fans, MMU …) | yes |
 | `mcu.cfg` | **All wiring**: MCU serial/CAN IDs, TMC driver includes, `[board_pins]` aliases, toolhead pin remaps | yes |
 | `overrides.cfg` | Per-machine tuning: PIDs, SGTHRS, probe z_offset, input shaper, extruder rotation_distance, fans | yes |
+| `calibration_saved.cfg` | Results of the calibration wizards. Last include, wins over `overrides.cfg` | machine-written |
 | `variables.cfg` | Klippain macro variables (park positions, soak, MMU start/end behaviour). Currently stock template | yes |
 | `moonraker.conf` | Moonraker incl. update manager, `[mmu_server]`, `[webcam printer]` | yes |
 | `crowsnest.conf` | Camera stream (device by stable `/dev/v4l/by-id/…` path) | yes |
@@ -115,19 +117,22 @@ Tick them off as you go; the calibration sections reference them.
 - [x] **Pre-gate sensors** configured on pins where nothing is wired → removed (empty pins). Re-enable only if you add sensors (gates 0–7 max).
 - [x] **Camera**: now by stable by-id path, 1280×720 MJPG @ 15 fps, registered in Moonraker (`[webcam printer]`).
 - [x] **Octopus firmware was older (`v0.12.0-93`)** — reflashed over USB-DFU to `v0.13.0-697` on 2026-10-12; all three MCUs now match the host.
-- [ ] **Servo angles** (`mmu_parameters_unit0.cfg`: up 160 / down 30 / move 130) are *not* HH's ERCF defaults (30 / 100 / 50 in `.mmu_config`). They only apply until you calibrate with `MMU_SERVO`; verify direction/travel **with no filament and the selector clear** before anything else.
-- [ ] **Stale MMU state in `save_variables.cfg`** from earlier experiments (selector offsets, bypass offset 273.7, statistics). Treat as uncalibrated: step 4.2 resets and redoes the selector.
-- [ ] **Toolhead dimensions** (`mmu.cfg [mmu_toolhead default]`: extruder→nozzle 72, entry→extruder 8, residual 2) are generic, and `.mmu_config` says toolhead *Other/Unknown*. Confirm your hotend; HH has presets under `~/Happy-Hare/installer/toolheads/Kconfig.stealthburner_clockwork2_*` (Revo 72/13/2, Dragon HF 70.3/12.4/30.6, Rapido HF 84.8/13/5 …) — or measure (step 4.7).
+- [x] **Servo angles** Done 2026-10-13: up 132 / down 90 / move 128, tuned by hand. Before that: (`mmu_parameters_unit0.cfg`: up 160 / down 30 / move 130) are *not* HH's ERCF defaults (30 / 100 / 50 in `.mmu_config`). They only apply until you calibrate with `MMU_SERVO`; verify direction/travel **with no filament and the selector clear** before anything else.
+- [x] **Stale MMU state in `save_variables.cfg`** Done 2026-10-14: all gates measured by hand. Before that: stale state from earlier experiments (selector offsets, bypass offset 273.7, statistics). Treat as uncalibrated: step 4.2 resets and redoes the selector.
+- [x] **Toolhead dimensions** Done 2026-10-13: extruder to nozzle 67, residual 32, measured. Before that: (`mmu.cfg [mmu_toolhead default]`: extruder→nozzle 72, entry→extruder 8, residual 2) are generic, and `.mmu_config` says toolhead *Other/Unknown*. Confirm your hotend; HH has presets under `~/Happy-Hare/installer/toolheads/Kconfig.stealthburner_clockwork2_*` (Revo 72/13/2, Dragon HF 70.3/12.4/30.6, Rapido HF 84.8/13/5 …) — or measure (step 4.7).
 - [ ] **Filametrix cutter** vars are Happy Hare defaults, unmeasured, and inactive (`form_tip_macro` still `_MMU_FORM_TIP`); see step 4.7b before enabling.
 - [ ] **No toolhead/extruder sensor.** `MMU_CALIBRATE_TOOLHEAD` homes to the toolhead sensor, so it can't run; set dimensions manually. Extruder homing uses the encoder (collision) — expected for ERCF without a sensor.
 - [x] **Extruder `rotation_distance`** was 44.1737 (carried over; wrong). Recalibrated 2026-10-13 at 210 °C: **22.27** (verified: 100 mm commanded → 100 mm moved). Also found the **extruder direction reversed** → `dir_pin: !toolhead:E_DIR` in `mcu.cfg`.
-- [ ] **Carried-over tuning** (PID, input shaper `87.8/2hump_ei` & `36.6/mzv`, TAP `z_offset −0.375`, `SGTHRS 145`) came from the previous install — re-measure, don't assume.
+- [x] **Carried-over tuning** Done: PID, shaper and homing re-measured in October, `z_offset` confirmed 2026-12-24. Before that: (PID, input shaper `87.8/2hump_ei` & `36.6/mzv`, TAP `z_offset −0.375`, `SGTHRS 145`) came from the previous install — re-measure, don't assume.
 - [ ] `variables.cfg` is the unmodified Klippain template (park positions, soak times, `mmu_*` flags, purge). Review once.
 - [ ] A stray clone `~/voron24-klipper` exists on the Pi with broken `/home/pi/...` symlinks. It is unused; delete it when convenient (`rm -rf ~/voron24-klipper`). Old `*.old-*`, `mmu.old-*` and `~/printer_config_backup_*` copies are safe to remove once you're happy.
 
 ---
 
 ## Setup & calibration, in order
+
+**Start with the on-screen wizards: KlipperScreen > Calibrate > Guided setup** ([docs/CALIBRATION.md](docs/CALIBRATION.md)). Short 3D films show what to do; all of them are also at `http://<printer>/server/guide/`. The manual steps below
+are the background, and the fallback for what the wizards do not cover.
 
 General rules: **hands near the power switch**, bed clear, first moves slow. Add `HELP=1` to any Happy Hare
 command (e.g. `MMU_CALIBRATE_GEAR HELP=1`) to see its parameters and examples. Run
@@ -210,7 +215,7 @@ sudo systemctl start klipper
 
 Order matters — each step depends on the previous.
 
-1. **Bed PID**: `PID_CALIBRATE HEATER=heater_bed TARGET=100` → `SAVE_CONFIG` or copy into `overrides.cfg` (`pid_kp/ki/kd`). `max_power: 0.75` is set for the bed.
+1. **Bed PID**: `PID_CALIBRATE HEATER=heater_bed TARGET=100` → (`SAVE_CONFIG` is refused here) copy into `overrides.cfg` (`pid_kp/ki/kd`). `max_power: 0.75` is set for the bed.
 2. **Hotend PID**: `PID_CALIBRATE HEATER=extruder TARGET=250` (part fan on, as in printing) → copy into `overrides.cfg`.
 3. **Chamber soak sanity**: confirm `Chamber` temperature sensor reading plausible values.
 4. **Extruder rotation_distance** *(unrelated to the MMU gear)*: with filament loaded directly (bypass), heat, mark 120 mm above the extruder entry, extrude 100 mm slowly (`G1 E100 F60`), measure remaining; `new = old × actual/100`. Put into `overrides.cfg` `[extruder] rotation_distance`. Also reconcile with the CW2 template (open item).
@@ -304,7 +309,7 @@ Config state: the `[gcode_macro _MMU_CUT_TIP_VARS]` block is in `mmu/base/mmu_ma
 
 **4.9 Tool change test** — `T1` then `T0` etc. with cold-safe temperatures set, with the purge bucket/Blobifier area clear (Klippain/HH purge macros are active). Run `MMU_CHECK_GATE` to refresh gate map.
 
-**4.10 Behaviour tuning (after it works)** — `sync_to_extruder`, `flowguard_*`, `tip forming` (`_MMU_FORM_TIP` vars in `mmu_macro_vars.cfg`; `MMU_TEST_FORM_TIP`), purge volumes. Leave Spoolman off until the MMU is stable (`spoolman_support: off`).
+**4.10 Behaviour tuning (after it works)** — `sync_to_extruder`, `flowguard_*`, `tip forming` (`_MMU_FORM_TIP` vars in `mmu_macro_vars.cfg`; `MMU_TEST_FORM_TIP`), purge volumes. Leave Spoolman off (see [docs/SPOOLMAN.md](docs/SPOOLMAN.md)) until the MMU is stable (`spoolman_support: off`).
 
 Snapshot: `tools/backup-calibration.sh --push "chore: MMU calibration"`.
 
@@ -389,6 +394,8 @@ Firmware configs are in `firmware/`. Camera/Moonraker settings are in `crowsnest
 ---
 
 ## Troubleshooting
+
+The printer explains most problems itself: KlipperScreen > Calibrate, or `PRINTER_GUARD` in the console ([docs/PRINTER_GUARD.md](docs/PRINTER_GUARD.md)).
 
 | Symptom | Check |
 |---|---|
