@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Printer guides</title>
+<style>
+:root { --bg: #14181b; --card: #1e2428; --line: #30393f; --text: #e8edf0; --soft: #a3b0b8; --accent: #2bb8c6; }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.5 system-ui, "Segoe UI", Roboto, sans-serif; }
+header, main { max-width: 1240px; margin: 0 auto; padding: 0 20px; }
+header { padding-top: 28px; }
+h1 { margin: 0 0 4px; font-size: 1.7rem; }
+header p { margin: 0 0 16px; color: var(--soft); }
+nav { position: sticky; top: 0; z-index: 2; background: var(--bg); border-bottom: 1px solid var(--line); }
+nav div { max-width: 1240px; margin: 0 auto; padding: 10px 20px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+nav a { color: var(--text); text-decoration: none; padding: 6px 12px; border-radius: 6px; background: var(--card); }
+nav a:hover, nav a:focus-visible { background: var(--accent); color: #06272b; }
+input { margin-left: auto; min-width: 0; width: 220px; padding: 7px 12px; font: inherit; color: var(--text); background: var(--card);
+        border: 1px solid var(--line); border-radius: 6px; }
+h2 { margin: 32px 0 12px; font-size: 1.25rem; scroll-margin-top: 80px; }
+.grid { display: grid; gap: 18px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); }
+article { background: var(--card); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; scroll-margin-top: 80px; }
+article:target { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent); }
+video { display: block; width: 100%; aspect-ratio: 8 / 5; background: #99a3ab; cursor: pointer; }
+article div { padding: 12px 14px 14px; }
+h3 { margin: 0 0 4px; font-size: 1.05rem; }
+h3 a { color: inherit; text-decoration: none; }
+article p { margin: 0; color: var(--soft); }
+footer { max-width: 1240px; margin: 36px auto; padding: 0 20px; color: var(--soft); font-size: .9rem; }
+footer a { color: var(--accent); }
+</style>
+</head>
+<body>
+<header>
+  <h1>Printer guides</h1>
+  <p>Short films for every calibration step and the most common problems. Click a film to see it full screen.</p>
+</header>
+<nav aria-label="Sections"><div id="nav"><input id="find" type="search" placeholder="Find a guide" aria-label="Find a guide"></div></nav>
+<main id="main"><p id="note">Loading...</p></main>
+<footer>Rendered from the open CAD of <a href="https://github.com/VoronDesign">Voron Design</a> (Voron 2.4, Stealthburner, Tap),
+<a href="https://github.com/Enraged-Rabbit-Community/ERCF_v2">ERCF v2</a> and <a href="https://github.com/ArmoredTurtle/BoxTurtle">BoxTurtle</a>.
+The models and these films are licensed under the GPL v3.</footer>
+<script>
+const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
+const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+// only films in view are loaded and played
+const watch = new IntersectionObserver(entries => entries.forEach(({ target: v, isIntersecting }) => {
+  if (!isIntersecting) return v.pause();
+  if (!v.src) v.src = v.dataset.src;
+  if (!calm) v.play().catch(() => {});
+}), { threshold: .4 });
+fetch('guides.json').then(r => { if (!r.ok) throw Error(r.status); return r.json(); }).then(all => {
+  const main = document.getElementById('main'), nav = document.getElementById('nav'), find = document.getElementById('find'), groups = {};
+  main.textContent = '';
+  for (const [name, g] of Object.entries(all)) {
+    if (!groups[g.group]) {
+      const id = 'group-' + Object.keys(groups).length, grid = el('div', { className: 'grid' });
+      main.append(groups[g.group] = el('section', {}, el('h2', { id, textContent: g.group }), grid));
+      groups[g.group].grid = grid;
+      nav.insertBefore(el('a', { href: '#' + id, textContent: g.group }), find);
+    }
+    const v = el('video', { muted: true, loop: true, playsInline: true, controls: calm, preload: 'none', poster: name + '.jpg' });
+    v.dataset.src = name + '.mp4';
+    v.setAttribute('aria-label', g.caption);
+    v.onclick = () => { if (v.requestFullscreen) document.fullscreenElement ? document.exitFullscreen() : v.requestFullscreen(); };
+    watch.observe(v);
+    const card = el('article', { id: name }, v, el('div', {}, el('h3', {}, el('a', { href: '#' + name, textContent: g.title })), el('p', { textContent: g.caption })));
+    card.words = (g.title + ' ' + g.caption + ' ' + g.group).toLowerCase();
+    groups[g.group].grid.append(card);
+  }
+  find.oninput = () => {
+    const q = find.value.trim().toLowerCase();
+    for (const s of Object.values(groups)) {
+      for (const c of s.grid.children) c.hidden = !c.words.includes(q);
+      s.hidden = ![...s.grid.children].some(c => !c.hidden);
+    }
+  };
+  if (location.hash) document.getElementById(location.hash.slice(1))?.scrollIntoView();
+}).catch(e => { document.getElementById('main').textContent = 'The guides could not be loaded (' + e.message + '). Run tools/install-extras.sh on the printer.'; });
+</script>
+</body>
+</html>

@@ -132,6 +132,34 @@ else
   wrn "tools/mmu_v4_fix.py missing"
 fi
 
+hdr "Calibration wizards"
+if "$CFG/tools/install-extras.sh" --check; then ok "Klipper modules and KlipperScreen page match the repo"; else bad "installed modules differ from the repo (run tools/install-extras.sh, then restart the klipper service)"; fi
+last=$(grep -E '^\[include ' "$CFG/printer.cfg" | tail -1)
+if [ "$last" = "[include calibration_saved.cfg]" ]; then ok "calibration_saved.cfg is the last include"; else bad "calibration_saved.cfg must be the last include in printer.cfg (now: $last)"; fi
+wiz=$(mr_get "/printer/objects/query?cal_wizard=warning,state") || wiz=""
+if [ "$(pyget "$wiz" result.status.cal_wizard.state)" = "" ]; then bad "cal_wizard is not loaded in Klipper"
+elif [ -n "$(pyget "$wiz" result.status.cal_wizard.warning)" ]; then bad "$(pyget "$wiz" result.status.cal_wizard.warning)"
+else ok "cal_wizard loaded, saved values in use"; fi
+grd=$(mr_get "/printer/objects/query?printer_guard") || grd=""
+if [ "$(pyget "$grd" result.status.printer_guard.vibration_check)" = "" ]; then bad "printer_guard is not loaded in Klipper"
+else
+  open=$(python3 -c 'import sys,json; print("; ".join(i["title"] for i in json.loads(sys.argv[1])["result"]["status"]["printer_guard"]["issues"]))' "$grd")
+  if [ -n "$open" ]; then wrn "open problems: $open"; else ok "printer_guard loaded, no open problems"; fi
+fi
+if mr_get /server/info | grep -q '"printer_guard"'; then ok "Moonraker start-up recovery loaded"; else bad "Moonraker component printer_guard is not loaded"; fi
+if mr_get /server/guide/guides.json | grep -q '"z_offset"'; then ok "3D guides are served at /server/guide/"; else bad "3D guides are not served (run tools/install-extras.sh, then restart moonraker)"; fi
+
+hdr "Spoolman"
+sp=$(mr_get /server/spoolman/status) || sp=""
+case "$(pyget "$sp" result.spoolman_connected)" in
+  True|true) ok "Moonraker is connected to Spoolman" ;;
+  "") bad "Moonraker has no [spoolman] section" ;;
+  *) bad "Spoolman does not answer (address in moonraker.conf; is this printer on its list of allowed addresses? docs/SPOOLMAN.md)" ;;
+esac
+mm=$(mr_get "/printer/objects/query?mmu=spoolman_support") || mm=""
+if [ "$(pyget "$mm" result.status.mmu.spoolman_support)" = push ]; then ok "lanes are sent to Spoolman"; else bad "spoolman_support is not push in mmu/base/mmu.cfg"; fi
+if mr_get /server/info | grep -q '"spool_sync"'; then ok "lanes and Bambu trays are kept apart"; else bad "Moonraker component spool_sync is not loaded"; fi
+
 hdr "Webcam"
 cams=$(mr_get /server/webcams/list) || cams=""
 n=$(python3 - "$cams" <<'PY' 2>/dev/null

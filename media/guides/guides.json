@@ -1,0 +1,320 @@
+{
+ "overview": {
+  "group": "Printer",
+  "title": "The printer",
+  "seconds": 6,
+  "caption": "Your printer: Voron 2.4 with Stealthburner and Tap."
+ },
+ "bed_clear": {
+  "group": "Printer",
+  "title": "Clear the bed",
+  "seconds": 5,
+  "caption": "Nothing may lie on the bed: no print, no clips, no blob of plastic."
+ },
+ "clean_nozzle": {
+  "group": "Printer",
+  "title": "Clean the nozzle",
+  "seconds": 6,
+  "caption": "Plastic on the tip spoils every measurement. Brush it off while the nozzle is warm."
+ },
+ "sensors": {
+  "group": "Printer",
+  "title": "Sensor check",
+  "seconds": 6,
+  "caption": "The wizard reads every sensor and motor driver. Nothing moves."
+ },
+ "motors": {
+  "group": "Printer",
+  "title": "Motor check",
+  "seconds": 8,
+  "caption": "One motor at a time moves 1 mm. The glowing one is the one that should respond."
+ },
+ "homing": {
+  "group": "Printer",
+  "title": "Homing",
+  "seconds": 7,
+  "caption": "The head runs to the back right corner until the motors feel the frame. Five times for X, five for Y."
+ },
+ "tap": {
+  "group": "Printer",
+  "title": "The probe (Tap)",
+  "seconds": 6,
+  "caption": "The whole head slides up a little when the nozzle touches: that is the probe. It must drop back by itself."
+ },
+ "level": {
+  "group": "Printer",
+  "title": "Gantry level",
+  "seconds": 8,
+  "caption": "The probe measures near all four corners. The Z motors then level the gantry."
+ },
+ "z_offset": {
+  "group": "Printer",
+  "title": "Paper test",
+  "seconds": 8,
+  "caption": "Slide the paper back and forth under the nozzle and feel the drag."
+ },
+ "first_layer": {
+  "group": "Printer",
+  "title": "First layer",
+  "seconds": 7,
+  "caption": "Three heights side by side. The lines of a good first layer are flat and touch each other."
+ },
+ "bed_mesh": {
+  "group": "Printer",
+  "title": "Bed shape",
+  "seconds": 8,
+  "caption": "The probe touches a grid of points. The colours show the shape, many times enlarged."
+ },
+ "limits": {
+  "group": "Printer",
+  "title": "Top speed",
+  "seconds": 7,
+  "caption": "Fast loops at rising limits. After each round the head homes, to see whether a motor lost steps."
+ },
+ "pid_bed": {
+  "group": "Printer",
+  "title": "Bed temperature",
+  "seconds": 7,
+  "caption": "The bed heats, cools a little and heats again six times. From that the wizard works out how to hold it steady."
+ },
+ "pid_hotend": {
+  "group": "Printer",
+  "title": "Nozzle temperature",
+  "seconds": 7,
+  "caption": "The nozzle heats in cycles with the fan on. From that the wizard works out how to hold it steady."
+ },
+ "cables": {
+  "group": "Printer",
+  "title": "Check the cables",
+  "seconds": 6,
+  "caption": "Switch the power off first. Then press every plug firmly into its socket and look for damaged wires."
+ },
+ "belts": {
+  "group": "Vibration",
+  "title": "Belt tension",
+  "seconds": 8,
+  "caption": "The head shakes along one diagonal, then the other. Each diagonal is driven by one belt only."
+ },
+ "belt_tighten": {
+  "group": "Vibration",
+  "title": "Tighten a belt",
+  "seconds": 7,
+  "caption": "The tensioner screws are at the front corners. Belt A is on the right, belt B on the left. A quarter turn at a time."
+ },
+ "shaper": {
+  "group": "Vibration",
+  "title": "Input shaper",
+  "seconds": 8,
+  "caption": "The head shakes along X and then Y. The accelerometer finds the ringing, the filter removes it."
+ },
+ "vibration_baseline": {
+  "group": "Vibration",
+  "title": "Quick check",
+  "seconds": 6,
+  "caption": "A gentle shake of about 20 seconds per axis. The result is compared with the healthy printer."
+ },
+ "vibration": {
+  "group": "Vibration",
+  "title": "Quiet speeds",
+  "seconds": 7,
+  "caption": "Diagonal moves, faster and faster. The wizard notes the speeds at which the motors make the frame hum."
+ },
+ "extruder_tube": {
+  "group": "Extruder and filament",
+  "title": "Take the tube off",
+  "seconds": 5,
+  "caption": "Press the blue ring down and pull the bowden tube straight up."
+ },
+ "extruder_insert": {
+  "group": "Extruder and filament",
+  "title": "Insert filament",
+  "seconds": 5,
+  "caption": "Push the filament straight down until it stops, and keep a little pressure on it."
+ },
+ "extruder_mark": {
+  "group": "Extruder and filament",
+  "title": "Mark 120 mm",
+  "seconds": 6,
+  "caption": "Hold a ruler on the extruder inlet and mark the filament at exactly 120 mm."
+ },
+ "extruder_measure": {
+  "group": "Extruder and filament",
+  "title": "Measure the rest",
+  "seconds": 7,
+  "caption": "The extruder feeds 100 mm. Then measure from the inlet to your mark. 20 mm would be perfect."
+ },
+ "load_filament": {
+  "group": "Extruder and filament",
+  "title": "Loading",
+  "seconds": 6,
+  "caption": "The nozzle is hot. New filament goes through the gears and melts out of the nozzle."
+ },
+ "temperature": {
+  "group": "Extruder and filament",
+  "title": "Print temperature",
+  "seconds": 8,
+  "caption": "The tower gets cooler toward the top. Snap the bands and look at strings and corners, then pick the best."
+ },
+ "max_flow": {
+  "group": "Extruder and filament",
+  "title": "Highest flow",
+  "seconds": 7,
+  "caption": "The extruder pushes faster and faster. Listen for clicking and watch the strand."
+ },
+ "pressure_advance": {
+  "group": "Extruder and filament",
+  "title": "Pressure advance",
+  "seconds": 8,
+  "caption": "The head goes slow, fast, slow along each line. Look at the two places where the speed changes."
+ },
+ "retraction": {
+  "group": "Extruder and filament",
+  "title": "Retraction",
+  "seconds": 8,
+  "caption": "Ridges separate the bands, band 1 is at the bottom. Pick the lowest band without strings."
+ },
+ "flow": {
+  "group": "Extruder and filament",
+  "title": "Flow",
+  "seconds": 7,
+  "caption": "Print a thin box, let it cool, and measure one wall in the middle, near the top. Do not squeeze."
+ },
+ "stuck_extruder": {
+  "group": "Extruder and filament",
+  "title": "Stuck filament",
+  "seconds": 6,
+  "caption": "A swollen tip cannot pass the gears. Heat the nozzle, then pull the filament out upward."
+ },
+ "selector": {
+  "group": "ERCF",
+  "title": "Selector positions",
+  "seconds": 8,
+  "caption": "Slide the selector by hand until it is centred on the gate. A short piece of filament that passes freely proves it."
+ },
+ "selector_speed": {
+  "group": "ERCF",
+  "title": "Selector speed",
+  "seconds": 6,
+  "caption": "The selector runs back and forth, faster each time, until it loses steps."
+ },
+ "selector_blocked": {
+  "group": "ERCF",
+  "title": "Blocked selector",
+  "seconds": 6,
+  "caption": "A piece of filament sticks out between gate and selector. Pull it out, then home the MMU."
+ },
+ "servo": {
+  "group": "ERCF",
+  "title": "Servo grip",
+  "seconds": 7,
+  "caption": "The servo presses the filament onto the gear. Too little and it slips, too much and it strains."
+ },
+ "outlet_tube": {
+  "group": "ERCF",
+  "title": "Open the outlet",
+  "seconds": 5,
+  "caption": "Hold the ring down and pull the bowden tube out of the ERCF outlet, after the encoder."
+ },
+ "outlet_cut": {
+  "group": "ERCF",
+  "title": "Cut at the outlet",
+  "seconds": 5,
+  "caption": "Cut the filament flush with the outlet."
+ },
+ "gear": {
+  "group": "ERCF",
+  "title": "Measure 200 mm",
+  "seconds": 8,
+  "caption": "The gear feeds 200 mm. Hold the filament straight and measure from the outlet to its tip."
+ },
+ "outlet_tube_back": {
+  "group": "ERCF",
+  "title": "Close the outlet",
+  "seconds": 5,
+  "caption": "Push the bowden tube back into the outlet until it stops."
+ },
+ "encoder": {
+  "group": "ERCF",
+  "title": "Encoder",
+  "seconds": 6,
+  "caption": "The filament turns a small wheel in the encoder. Its count is compared with what the gear pushed."
+ },
+ "gates": {
+  "group": "ERCF",
+  "title": "Other gates",
+  "seconds": 8,
+  "caption": "Every loaded gate feeds a little filament past the encoder. That gives each gate its own value."
+ },
+ "bowden": {
+  "group": "ERCF",
+  "title": "Bowden length",
+  "seconds": 8,
+  "caption": "Filament runs from the ERCF through the tube until it touches the extruder gears. That way is measured."
+ },
+ "mmu_speed": {
+  "group": "ERCF",
+  "title": "Loading speed",
+  "seconds": 7,
+  "caption": "The gear pulls faster and faster until the encoder sees the filament lag behind."
+ },
+ "residual": {
+  "group": "ERCF",
+  "title": "Left in the hotend",
+  "seconds": 7,
+  "caption": "What comes out right after loading shows how far the new filament was pushed in."
+ },
+ "new_spool": {
+  "group": "BoxTurtle",
+  "title": "New spool",
+  "seconds": 7,
+  "caption": "Put a full spool of the same material in this lane and push its end into the inlet."
+ },
+ "lane_insert": {
+  "group": "BoxTurtle",
+  "title": "Insert filament",
+  "seconds": 7,
+  "caption": "Cut the tip straight, then push the filament in until the feeder takes it. The lane loads by itself."
+ },
+ "lane_empty": {
+  "group": "BoxTurtle",
+  "title": "Empty a lane",
+  "seconds": 6,
+  "caption": "Lift the end of the filament out of the lane. It must come freely, and both switches must let go."
+ },
+ "lane_switches": {
+  "group": "BoxTurtle",
+  "title": "Lane switches",
+  "seconds": 7,
+  "caption": "Two switches watch each lane: one at the entry, one behind the feeder. They turn green when they see filament."
+ },
+ "feeder": {
+  "group": "BoxTurtle",
+  "title": "Feeder distance",
+  "seconds": 7,
+  "caption": "The lane feeder and the ERCF push together. The encoder shows how far the feeder really moves."
+ },
+ "feeder_current": {
+  "group": "BoxTurtle",
+  "title": "Feeder power",
+  "seconds": 7,
+  "caption": "The feeder pulls a heavy spool with less and less power, until it stops. Then a margin is added."
+ },
+ "wheels_out": {
+  "group": "BoxTurtle",
+  "title": "Wheels: feeding out",
+  "seconds": 8,
+  "caption": "Feeding out: the spool should turn exactly as fast as the filament leaves."
+ },
+ "wheels_in": {
+  "group": "BoxTurtle",
+  "title": "Wheels: winding in",
+  "seconds": 8,
+  "caption": "Winding in: the spool should take up exactly what the feeder pushes back."
+ },
+ "spool_tangle": {
+  "group": "BoxTurtle",
+  "title": "Tangled spool",
+  "seconds": 7,
+  "caption": "A crossed winding holds the filament back. Lift the loop over the end and wind it up again."
+ }
+}
