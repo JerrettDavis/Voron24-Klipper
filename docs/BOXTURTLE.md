@@ -194,3 +194,48 @@ CAN builds on the Pi: `~/afc-lite-can-build-20261213/katapult/` (Katapult `v0.0.
   at the nozzle. Other gates have not been loaded to the nozzle.
 - Automatic unload succeeded, with the same mild slip warning as after the ring (922.9 mm moved, 902.8 measured).
 - The fan sleeve has a boss with a 4.5 mm radial hole for an M5 set screw.
+
+## Lane LEDs and assisted loading (2026-12-27)
+
+Cause of both problems: nothing on the Pi used the boxes' LEDs or switches. There was no neopixel or `[mmu_leds]`
+section, and every `mmu_entry_switch_pin` was blank.
+
+- `mmu/staged/boxturtle_leds_sensors.cfg` (Pi: `mmu/base/zz_bt_leds_sensors.cfg`): LEDs on PE14, 4 per box, GRBW, in gate
+  order `bt_left`, `bt_right`, `bt_middle`; entry switches on PC5/PB0/PB1/PB2.
+- **Entry switch polarity is `^!`** (ArmoredTurtle's `prep`). Happy Hare's AFC-Lite map lacks the `!` and reads backwards.
+- LED meaning: green = parked at the ERCF gate, orange = filament present but not loaded, off = empty, breathing cyan =
+  loading, the selected gate pulses.
+- `printer.cfg` includes `mmu/base/mmu_*.cfg` twice, the second time after the `zz_` files. A blank option left in
+  `mmu_hardware_unit0.cfg` therefore overrides the `zz_` one.
+- Assisted load: entry switch closes -> Happy Hare runs `MMU_PRELOAD` -> `bt_follow` grips at 8 mm/s until the exit switch
+  closes, feeds 100 mm steps until the ERCF encoder counts, backs up behind it -> Happy Hare homes and parks -> the feeder
+  is released. Limits: 240 mm to grip, 1500 mm to arrive. On failure the gate goes orange; retry with `MMU_PRELOAD GATE=n`.
+- It only runs when idle with nothing loaded in the toolhead. Filament inserted during a print just turns the gate
+  orange; run `MMU_PRELOAD GATE=n` afterwards.
+- The exit switches (PE8-PE11) are read by `bt_follow` only. Do not give them to Happy Hare as `mmu_exit`: it would
+  treat filament at the BoxTurtle as already parked at the ERCF.
+- Entry switches now also give runout detection while printing.
+- Gate 9 has no entry switch configured, so it never autoloads (its wheel binds).
+- After changing `bt_follow.py`, restart the klipper **service**; `RESTART` keeps the old module.
+- The selected gate pulses dim orange when it is empty; other empty gates are off.
+- **Unload: never pull a loaded lane by hand, that back-drives the feeder.** Use KlipperScreen > BoxTurtle > Unload lane, or
+  `BT_UNLOAD GATE=n`. It runs `MMU_EJECT`, which `bt_follow` turns into a powered rewind (feeder and spool wheel, servo up)
+  until the exit switch opens, plus 40 mm. The toolhead must be unloaded first, and both macros refuse during a print.
+- **Lane distance:** the first loads and unloads measure exit switch to ERCF encoder, then the value stays. Each later run is compared
+  with it: more than 15 mm off is reported as small, more than 50 mm as large, and three runs off the same way ask for the feeder distance
+  wizard. The last 10 of each are kept. `BT_LANES` shows them, `BT_LANES GATE=n RESET=1` measures again (new tube),
+  `BT_LANES GATE=n LENGTH=mm` sets it. A load now goes to 60 mm before the encoder in one move, and gives up 300 mm past the distance.
+- Tube length (exit switch to ERCF encoder) is learned per lane and saved as `bt_lane_length_<feeder>`. The first unload of a lane
+  goes in 50 mm steps; later ones do length minus park distance minus 60 mm in one move, then creep to the switch.
+- Hands-on test, gate 1: rewind stopped on the switch after 1100 mm and the filament came out free; a fresh end was
+  detected, gripped after 30 mm, parked, LED green. Learned length 1069 mm. So the exit switch works on that lane; the other
+  lanes' exit switches read "filament" but have not been seen to open.
+- Hands-on tests, one lane per box (gates 1, 4, 8): rewind and self-started load passed, each moving only its own lane's
+  switches. The one-move rewind with a learned length passed on gates 1 and 8. Learned lengths: 1062, 826, 820 mm.
+- Gate 8: the end stays at the entry switch after a rewind, even with spool wheel pulses. It is out of the gears and lifts out
+  freely; the console says "pull it gently".
+- Happy Hare ignores switch events for 0.5 s after each one, so filament pulled out and pushed straight back in was missed.
+  `bt_follow` now reports an insert itself if the switch opened, has been closed 1.5 s and the gate is still empty.
+- Not tried yet: hand insert on gates 0, 2, 3, 5, 6, 7, 10, 11, and a print with the entry switches active (they did not
+  flicker during loads or rewinds).
+- Logic tests: `python -m unittest tools/test_bt_follow_load.py`.
