@@ -206,6 +206,7 @@ class SpoolSync:
             return
         seen = {s["id"]: self.mmu_server._get_filament_attr(s) for s in spools}
         if self.seen is None or any(sid in self.seen and self.seen[sid] != attr for sid, attr in seen.items()):
+            logging.info("spool_sync: reading the lanes' spools again")
             await apis.run_gcode("MMU_SPOOLMAN REFRESH=1 QUIET=1")
         self.seen = seen
 
