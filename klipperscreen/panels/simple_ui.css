@@ -1,0 +1,19 @@
+.simple-ui { padding: 8px 12px; }
+.simple-ui label { font-size: 16px; }
+.simple-ui .simple-title { font-size: 28px; font-weight: 700; }
+.simple-ui .simple-button-title { font-size: 20px; font-weight: 600; }
+.simple-ui .simple-muted { font-size: 14px; }
+.simple-ui .simple-progress-number { font-size: 34px; font-weight: 700; }
+.simple-ui .simple-temperature-value { font-size: 19px; }
+.simple-ui button { margin: 0; padding: 8px 12px; min-height: 44px; }
+.simple-ui button.simple-primary { border-width: 2px; }
+.simple-ui button.simple-primary label { font-size: 24px; font-weight: 700; }
+.simple-ui button.simple-primary .simple-muted { font-size: 14px; font-weight: 400; }
+.simple-ui button.simple-temperature { padding: 5px 10px; }
+.simple-ui button.simple-temperature .simple-button-title { font-size: 14px; font-weight: 400; }
+.simple-ui button.simple-temperature .simple-temperature-value { font-size: 19px; }
+.simple-ui .simple-alert { padding: 6px; font-size: 16px; font-weight: 600; }
+.simple-ui progressbar trough { min-height: 8px; }
+.simple-ui progressbar progress { min-height: 8px; }
+.simple-mode-toggle { min-height: 44px; padding: 4px; }
+.simple-mode-toggle label { font-size: 13px; font-weight: 600; }

@@ -1,0 +1,107 @@
+"""Presentation policy shared by the everyday touchscreen panels."""
+import math
+import re
+
+ACTIVE = {"printing", "paused"}
+TERMINAL = {"complete", "cancelled", "error"}
+
+
+def number(value):
+    if isinstance(value, bool):
+        return None
+    try:
+        result = float(value)
+    except (TypeError, ValueError):
+        return None
+    return result if math.isfinite(result) else None
+
+
+def can_prepare(status):
+    return (status.get("webhooks", {}).get("state") == "ready"
+            and status.get("print_stats", {}).get("state") in {"standby", "complete", "cancelled"})
+
+
+def phase(status):
+    stats = status.get("print_stats", {})
+    state = stats.get("state")
+    if status.get("webhooks", {}).get("state") in {"shutdown", "error"}:
+        return "Printer needs attention"
+    if state == "paused":
+        return "Paused"
+    if state in TERMINAL:
+        return {"complete": "Print complete", "cancelled": "Print cancelled", "error": "Print needs attention"}[state]
+    if state != "printing":
+        return "Ready to print" if can_prepare(status) else "Connecting to printer"
+    message = status.get("display_status", {}).get("message") or ""
+    if "soak" in message.lower():
+        return "Heat soaking"
+    if not ((stats.get("info") or {}).get("current_layer") or number(stats.get("filament_used")) or 0):
+        return "Preparing print"
+    return "Printing"
+
+
+def selected_filament(mmu):
+    gate = mmu.get("gate")
+    count = mmu.get("num_gates", 12)
+    if (not isinstance(count, int) or not isinstance(gate, int) or isinstance(gate, bool)
+            or not 0 <= gate < count):
+        return {"gate": None, "name": "No lane selected", "details": "Choose a lane in Filament", "color": None}
+
+    def at(field, default=""):
+        values = mmu.get(field) or []
+        return values[gate] if gate < len(values) else default
+
+    spool = at("gate_spool_id", -1)
+    name = " ".join(str(part) for part in (at("gate_vendor"), at("gate_filament_name")) if part)
+    color = str(at("gate_color")).lstrip("#")[:6]
+    assigned = isinstance(spool, int) and spool > 0
+    details = [str(at("gate_material"))] if at("gate_material") else []
+    details.append(f"Spool {spool}" if assigned else "No spool assigned")
+    if at("gate_status", -1) == 0:
+        details.append("Lane empty")
+    elif mmu.get("filament") == "Loaded":
+        details.append("Loaded")
+    return {"gate": gate, "name": name or ("Assigned filament" if assigned else "No spool assigned"),
+            "details": " / ".join(details), "color": color if re.fullmatch("[0-9a-fA-F]{6}", color) else None}
+
+
+def progress(status):
+    if status.get("print_stats", {}).get("state") == "complete":
+        return 1.0
+    value = number(status.get("virtual_sdcard", {}).get("progress"))
+    if value is None:
+        value = number(status.get("display_status", {}).get("progress"))
+    return None if value is None else min(1.0, max(0.0, value))
+
+
+def remaining(status, metadata):
+    stats = status.get("print_stats", {})
+    if stats.get("state") == "complete":
+        return "Finished"
+    if stats.get("state") not in ACTIVE or phase(status) == "Preparing print" or phase(status) == "Heat soaking":
+        return "Estimate available during printing"
+    elapsed = number(stats.get("print_duration"))
+    total = number(metadata.get("estimated_time"))
+    fraction = progress(status)
+    if elapsed is None:
+        return "Time estimate unavailable"
+    if total is not None and total > elapsed:
+        seconds = total - elapsed
+    elif fraction is not None and 0.05 <= fraction < 1 and elapsed > 0:
+        seconds = elapsed * (1 - fraction) / fraction
+    else:
+        return "Estimating remaining time"
+    minutes = max(1, math.ceil(seconds / 60))
+    return f"About {minutes // 60}h {minutes % 60:02d}m left" if minutes >= 60 else f"About {minutes} min left"
+
+
+def attention(status):
+    stats = status.get("print_stats", {})
+    if stats.get("state") in {"paused", "error"}:
+        return (status.get("mmu", {}).get("reason_for_pause") or stats.get("message") or
+                "Check the printer before continuing")
+    issues = status.get("printer_guard", {}).get("issues") or []
+    if issues:
+        issue = issues[0]
+        return str(issue.get("message") or issue.get("title") or issue) if isinstance(issue, dict) else str(issue)
+    return status.get("webhooks", {}).get("state_message", "") if phase(status) == "Printer needs attention" else ""

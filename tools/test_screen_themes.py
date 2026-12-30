@@ -20,7 +20,8 @@ class ScreenThemes(unittest.TestCase):
             for name in (
                 "klipper_extras/test.py", "klipper_extras/cal_wizard/test.py",
                 "klipper_extras/printer_guard/test.py", "moonraker_components/test.py",
-                "moonraker_components/test.json", "klipperscreen/panels/test.py", "media/guides/test.json",
+                "moonraker_components/test.json", "klipperscreen/panels/test.py", "klipperscreen/panels/test.css",
+                "klipperscreen/addons/test.py", "media/guides/test.json",
             ):
                 path = cfg / name
                 path.parent.mkdir(parents=True, exist_ok=True)
@@ -29,12 +30,16 @@ class ScreenThemes(unittest.TestCase):
                 (root / name).mkdir(parents=True, exist_ok=True)
             stock = root / "screen/styles/z-bolt/images/stock-only.svg"
             stock.write_text("stock\n")
+            hook = root / "screen/screen.py"
+            hook.write_text("def _load_addons(self):\n    pass\n")
             env = {**os.environ, "CFG": str(cfg), "KLIPPER": str(root / "klipper"),
                    "MOONRAKER": str(root / "moonraker"), "KLIPPERSCREEN": str(root / "screen"),
                    "GUIDES": str(root / "guides")}
             command = ["bash", str(ROOT / "tools/install-extras.sh")]
             result = subprocess.run(command, env=env, capture_output=True, text=True)
             self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+            self.assertTrue((root / "screen/addons/test.py").is_file())
+            self.assertTrue((root / "screen/panels/test.css").is_file())
             for name in THEMES:
                 installed = root / "screen/styles" / name
                 self.assertTrue((installed / "style.conf").is_file())
@@ -46,6 +51,10 @@ class ScreenThemes(unittest.TestCase):
             changed.write_text("changed\n")
             result = subprocess.run(command + ["--check"], env=env, capture_output=True, text=True)
             self.assertNotEqual(result.returncode, 0)
+            hook.unlink()
+            result = subprocess.run(command, env=env, capture_output=True, text=True)
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn("native add-on hook", result.stderr)
 
     def test_readable_text_and_semantic_states(self):
         for name, theme in THEMES.items():

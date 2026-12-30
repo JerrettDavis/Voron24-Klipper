@@ -1,5 +1,7 @@
 # KlipperScreen themes
 
+For task-focused layouts, progressive disclosure and a full native advanced mode, see [Everyday touchscreen UI](SCREEN_UX.md).
+
 Four original visual themes cover the native interface: home and print screens, BoxTurtle and calibration panels,
 file lists, settings, dialogs, keyboards, sliders and notifications. They share KlipperScreen's controls and behavior;
 they are not replacement applications or copied manufacturer interfaces.

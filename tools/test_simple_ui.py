@@ -1,0 +1,135 @@
+import json
+from pathlib import Path
+import sys
+import tempfile
+import unittest
+from unittest.mock import Mock, patch
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "klipperscreen"))
+from addons.simple_ui import Controller
+from panels.simple_state import attention, can_prepare, phase, progress, remaining, selected_filament
+
+
+class SimpleStateTests(unittest.TestCase):
+    def test_assigned_gate_wins_over_blank_active_filament(self):
+        mmu = {"gate": 0, "active_filament": {"material": "", "color": ""},
+               "gate_spool_id": [84], "gate_vendor": ["Polymaker"], "gate_material": ["ABS"],
+               "gate_filament_name": ["PolyLite ABS Teal"], "gate_color": ["01acba"], "filament": "Loaded"}
+        selected = selected_filament(mmu)
+        self.assertEqual(selected["name"], "Polymaker PolyLite ABS Teal")
+        self.assertEqual(selected["color"], "01acba")
+        self.assertIn("Spool 84", selected["details"])
+        self.assertIn("ABS", selected["details"])
+
+    def test_unknown_filament_is_not_invented(self):
+        for gate in (-1, None, "0", True, 12):
+            self.assertIsNone(selected_filament({"gate": gate})["gate"])
+        selected = selected_filament({"gate": 0, "gate_color": ["<bad>"], "gate_spool_id": [-1]})
+        self.assertEqual(selected["name"], "No spool assigned")
+        self.assertIsNone(selected["color"])
+
+    def test_preparation_requires_known_idle_state(self):
+        for state in ("printing", "paused", "error", None):
+            self.assertFalse(can_prepare({"webhooks": {"state": "ready"}, "print_stats": {"state": state}}))
+        self.assertFalse(can_prepare({"print_stats": {"state": "complete"}}))
+        self.assertTrue(can_prepare({"webhooks": {"state": "ready"}, "print_stats": {"state": "complete"}}))
+
+    def test_heatsoak_pause_and_completion_are_distinct(self):
+        status = {"print_stats": {"state": "printing", "info": {"current_layer": 0}},
+                  "display_status": {"message": "Heatsoak 7 minutes"}}
+        self.assertEqual(phase(status), "Heat soaking")
+        self.assertIn("during printing", remaining(status, {"estimated_time": 3600}))
+        status["print_stats"]["state"] = "paused"
+        status["mmu"] = {"reason_for_pause": "Filament runout"}
+        self.assertEqual(phase(status), "Paused")
+        self.assertEqual(attention(status), "Filament runout")
+        status["print_stats"]["state"] = "complete"
+        self.assertEqual(progress(status), 1)
+        self.assertEqual(remaining(status, {}), "Finished")
+
+    def test_progress_and_estimates_handle_missing_and_exceeded_metadata(self):
+        self.assertIsNone(progress({"virtual_sdcard": {"progress": float("nan")}}))
+        self.assertEqual(progress({"virtual_sdcard": {"progress": 1.2}}), 1)
+        status = {"print_stats": {"state": "printing", "print_duration": 1800, "info": {"current_layer": 4}},
+                  "virtual_sdcard": {"progress": 0.5}}
+        self.assertEqual(remaining(status, {"estimated_time": 1200}), "About 30 min left")
+        status["virtual_sdcard"]["progress"] = 1
+        self.assertEqual(remaining(status, {}), "Estimating remaining time")
+
+    def test_print_without_layer_metadata_is_not_stuck_preparing(self):
+        self.assertEqual(phase({"print_stats": {"state": "printing", "info": None, "filament_used": 20}}), "Printing")
+
+
+class ModeTests(unittest.TestCase):
+    def setUp(self):
+        self.directory = tempfile.TemporaryDirectory()
+        self.addCleanup(self.directory.cleanup)
+        self.path = Path(self.directory.name) / "ui-state.json"
+        self.screen = Mock()
+        self.screen.panels = {"main_menu": Mock(), "job_status": Mock()}
+        self.screen._cur_panels = ["main_menu", "simple_settings"]
+
+    def test_first_run_and_routes_leave_stock_panels_intact(self):
+        controller = Controller(self.screen, self.path)
+        with patch("addons.simple_ui.import_module") as load:
+            controller.load_panel("main_menu")
+            load.assert_called_with("panels.simple_welcome")
+            controller.onboarded = True
+            controller.load_panel("main_menu")
+            load.assert_called_with("panels.simple_home")
+            controller.load_panel("job_status")
+            load.assert_called_with("panels.simple_job")
+        controller.load_panel("temperature")
+        self.screen._load_panel.assert_called_once_with("temperature")
+
+    def test_mode_switch_persists_and_sends_no_printer_commands(self):
+        controller = Controller(self.screen, self.path)
+        self.assertTrue(controller.set_mode("advanced"))
+        self.assertEqual(Controller(self.screen, self.path).mode, "advanced")
+        self.screen._remove_all_panels.assert_called_once()
+        self.assertNotIn("main_menu", self.screen.panels)
+        self.screen._ws.send_method.assert_not_called()
+        self.screen.show_panel.assert_called_once_with("main_menu", remove_all=True,
+                                                       items=self.screen._config.get_menu_items.return_value)
+        controller.load_panel("job_status")
+        self.screen._load_panel.assert_called_once_with("job_status")
+
+    def test_onboarding_is_saved_even_without_changing_mode(self):
+        controller = Controller(self.screen, self.path)
+        self.assertTrue(controller.set_mode("simple", onboarded=True))
+        self.assertTrue(Controller(self.screen, self.path).onboarded)
+
+    def test_switching_during_a_print_keeps_job_root(self):
+        self.screen._cur_panels = ["job_status", "simple_settings"]
+        Controller(self.screen, self.path).set_mode("advanced")
+        self.screen.show_panel.assert_called_once_with("job_status", remove_all=True)
+        self.screen._ws.send_method.assert_not_called()
+
+    def test_invalid_settings_report_stock_fallback(self):
+        self.path.write_text(json.dumps({"version": 1, "mode": "unknown"}))
+        with self.assertLogs(level="ERROR"):
+            controller = Controller(self.screen, self.path)
+        self.assertEqual(controller.mode, "advanced")
+        self.screen.show_popup_message.assert_called_once()
+
+    def test_save_failure_does_not_switch_or_hide_current_panel(self):
+        controller = Controller(self.screen, self.path)
+        with patch("addons.simple_ui.tempfile.NamedTemporaryFile", side_effect=PermissionError), self.assertLogs(level="ERROR"):
+            self.assertFalse(controller.set_mode("advanced"))
+        self.assertEqual(controller.mode, "simple")
+        self.screen._remove_all_panels.assert_not_called()
+        self.screen.show_popup_message.assert_called_once()
+
+    def test_simple_pause_does_not_open_advanced_extrusion(self):
+        controller = Controller(self.screen, self.path)
+        controller.paused()
+        self.screen.state_printing.assert_called_once()
+        self.screen.state_paused.assert_not_called()
+        controller.mode = "advanced"
+        controller.paused()
+        self.screen.state_paused.assert_called_once()
+
+
+if __name__ == "__main__":
+    unittest.main()

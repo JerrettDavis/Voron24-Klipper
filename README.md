@@ -3,6 +3,9 @@
 **Touchscreen appearance:** [complete KlipperScreen themes](docs/SCREEN_THEMES.md): Orange Twist, Green Fusion,
 Creative Mix and Digital Spell, with the stock KlipperScreen interface available as a fallback.
 
+**Touchscreen experience:** [everyday Simple mode and full native Advanced mode](docs/SCREEN_UX.md),
+with a guided first run and task-focused printing, filament and preparation screens.
+
 Klipper configuration, restore tooling and the full bring-up/calibration checklist for **voron24**
 (`ssh jd@voron24.jerrettdavis.com`, Mainsail on port 80).
 

@@ -123,5 +123,12 @@ textview, textview text, .printing-progress-text, .printing-info-secondary, .tim
 .message_popup_error label, .error label, .message label { color: @error; }
 .message button { background-color: @surface; border-color: @error; padding: 8px 12px; }
 .message button label { color: @text; }
+.simple-ui .simple-muted { color: @muted; }
+.simple-ui button.simple-primary { background-color: @active; border-color: @primary; }
+.simple-ui button.simple-primary label { color: @primary; }
+.simple-ui button.simple-primary .simple-muted { color: @muted; }
+.simple-ui .simple-progress-number { color: @primary; }
+.simple-ui .simple-alert { background-color: @warning-bg; color: @warning; border-radius: 8px; }
+.simple-ui button.simple-card { background-color: @surface; }
 .screensaver, .screensaver button, .screensaver button:hover,
 .screensaver button:focus, .screensaver button:active { background-color: black; border: 0; box-shadow: none; }

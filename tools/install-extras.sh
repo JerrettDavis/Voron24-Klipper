@@ -44,7 +44,13 @@ else
   echo "Moonraker not found at $COMPONENTS, skipped its component"
 fi
 if [ -d "$PANELS" ]; then
+  if [ -d "$CFG/klipperscreen/addons" ]; then
+    grep -q 'def _load_addons(' "$(dirname "$PANELS")/screen.py" ||
+      { echo "KlipperScreen lacks its native add-on hook; preserve it and upgrade before enabling simple UI" >&2; exit 1; }
+    for f in "$CFG"/klipperscreen/addons/*.py; do put "$f" "$(dirname "$PANELS")/addons"; done
+  fi
   for f in "$CFG"/klipperscreen/panels/*.py; do put "$f" "$PANELS"; done
+  for f in "$CFG"/klipperscreen/panels/*.css; do [ -f "$f" ] || continue; put "$f" "$PANELS"; done
   [ -d "$STYLES/z-bolt/images" ] || { echo "KlipperScreen's stock z-bolt theme is missing" >&2; exit 1; }
   link z-bolt "$STYLES/KlipperScreen"
   for theme in "$CFG"/klipperscreen/themes/*; do

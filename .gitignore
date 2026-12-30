@@ -27,3 +27,6 @@ firmware/*.old
 .serena/
 .theme/
 /0*.log
+
+# Per-screen UI mode; still included in known-good config archives.
+klipperscreen/ui-state.json
