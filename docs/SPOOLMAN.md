@@ -37,8 +37,9 @@ To use another preset, for example your own tuned one: open the filament (not th
 **OrcaSlicer filament id**. The id is the `filament_id` in the preset's file. A preset copied from another one has the same id as the
 one it came from, so to be picked, your preset must be one created as a new filament in OrcaSlicer (its id starts with `P`).
 
-After an OrcaSlicer update that adds brands: `python3 tools/make_orca_filament_ids.py`, commit, and run `tools/install-extras.sh`
-on the printer.
+After an OrcaSlicer update that adds brands, run
+`python3 tools/make_orca_filament_ids.py <OrcaSlicer source>/resources/profiles/OrcaFilamentLibrary` (the installed program packs
+its presets, so this needs a source checkout of the same version), commit, and run `tools/install-extras.sh` on the printer.
 
 ## Setup
 

@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """Write moonraker_components/orca_filament_ids.json: OrcaSlicer's brand presets, as spool_sync needs them to name a lane's preset.
 
-  python3 tools/make_orca_filament_ids.py [PROFILES]
-PROFILES is OrcaSlicer's resources/profiles/OrcaFilamentLibrary folder, version 2.5.0 or newer (those presets fit every printer).
+  python3 tools/make_orca_filament_ids.py PROFILES
+PROFILES is resources/profiles/OrcaFilamentLibrary in a checkout of OrcaSlicer's source, version 2.5.0 or newer (those
+presets fit every printer). An installed OrcaSlicer packs them into one .opc file, which this does not read.
 Run it again after an OrcaSlicer update that adds brands.
 """
 import json
@@ -10,7 +11,6 @@ import os
 import sys
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..'))
-DEFAULT = r'C:\Program Files\OrcaSlicer\resources\profiles\OrcaFilamentLibrary'
 OUT = os.path.join(ROOT, 'moonraker_components', 'orca_filament_ids.json')
 
 
@@ -49,7 +49,9 @@ def table(folder):
 
 
 if __name__ == '__main__':
-    ids = table(sys.argv[1] if len(sys.argv) > 1 else DEFAULT)
+    if len(sys.argv) != 2:
+        sys.exit(__doc__)
+    ids = table(sys.argv[1])
     # before 2.5.0 the ids were other ones, and Orca would not find them
     if not any(i.startswith('OF') and not i.startswith(('OFL', 'OGF')) for i in ids):
         sys.exit('these profiles are from an OrcaSlicer older than 2.5.0')
