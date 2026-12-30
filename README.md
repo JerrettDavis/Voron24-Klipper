@@ -1,7 +1,7 @@
 # voron24 — Klipper config for a Voron 2.4 (350) with ERCF v2 MMU
 
 **Touchscreen appearance:** [complete KlipperScreen themes](docs/SCREEN_THEMES.md): Orange Twist, Green Fusion,
-Creative Mix and Digital Spell, with the stock KlipperScreen interface available as a fallback.
+Creative Mix and Digital Spell, with the stock Z-bolt appearance available as a fallback.
 
 **Touchscreen experience:** [everyday Simple mode and full native Advanced mode](docs/SCREEN_UX.md),
 with a guided first run and task-focused printing, filament and preparation screens.

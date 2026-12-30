@@ -29,6 +29,35 @@ UI mode and completion of the introduction persist independently of the theme, i
 `klipperscreen/ui-state.json` inside the printer configuration. The file is ignored by Git but included in recovery archives.
 Unreadable settings produce a visible warning and select stock advanced controls.
 
+## Actual touchscreen captures
+
+These are captures from the deployed printer, not layout mockups. The print screen shows the completed camera-mount
+job; no new print was started to take these images.
+
+**Simple home**
+
+![Simple home](screen-ux/home.png)
+
+**Completed print**
+
+![Completed print](screen-ux/completed-print.png)
+
+**Full native advanced mode**
+
+![Advanced mode](screen-ux/advanced.png)
+
+**Guided first run**
+
+![First run](screen-ux/welcome.png)
+
+**Filament**
+
+![Filament](screen-ux/filament.png)
+
+**Settings**
+
+![Settings](screen-ux/settings.png)
+
 ## Installation and fallback
 
 `tools/install-extras.sh` copies the panels, layout CSS and `addons/simple_ui.py`. It requires the installed

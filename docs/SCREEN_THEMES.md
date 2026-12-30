@@ -18,7 +18,7 @@ Real spool colours are not remapped to the theme accent; warnings and errors kee
 
 ## Screenshots
 
-**Digital Spell:** captured from the live printer touchscreen after installation.
+**Digital Spell:** captured from the live printer touchscreen after theme installation, before the Simple-mode UX work.
 
 ![Digital Spell on the printer](screen-themes/digital-spell-live.png)
 
