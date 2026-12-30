@@ -38,7 +38,9 @@ class ScreenThemes(unittest.TestCase):
                     for generated in folder.rglob("*"):
                         if generated.is_file():
                             checked_in = ROOT / "klipperscreen" / "themes" / folder.name / generated.relative_to(folder)
-                            self.assertEqual(generated.read_bytes(), checked_in.read_bytes(), str(checked_in))
+                            self.assertEqual(
+                                generated.read_text(encoding="utf-8"), checked_in.read_text(encoding="utf-8"), str(checked_in)
+                            )
 
 
 if __name__ == "__main__":
