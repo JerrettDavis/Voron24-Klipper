@@ -19,6 +19,6 @@
 .simple-mode-toggle { min-height: 48px; padding: 4px; }
 .simple-mode-toggle label { font-size: 14px; font-weight: 600; }
 .simple-sidebar button { min-height: 42px; padding: 2px; margin: 0 4px; border-width: 1px; }
-.simple-sidebar button.simple-nav { border-left-width: 2px; }
+.simple-sidebar button.simple-nav { border-left-width: 2px; border-right-width: 2px; }
 .simple-sidebar button.simple-nav label { font-size: 12px; font-weight: 400; }
 .simple-sidebar button.simple-nav:checked label { font-weight: 600; }

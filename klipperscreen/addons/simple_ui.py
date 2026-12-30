@@ -205,11 +205,13 @@ def init(screen):
     screen.base_panel.update_action_bar = action_bar
     controller.navigation = {}
     controller.navigation_handlers = {}
+    focusable = screen._config.get_main_config().getboolean("keyboard_navigation", fallback=False)
     for index, (view, title, icon, panel) in enumerate(VIEWS):
         button = Gtk.ToggleButton(label=title, image_position=Gtk.PositionType.TOP, always_show_image=True)
         button.set_name(icon)
         button.set_image(screen.gtk.Image(icon, 24, 24))
         button.set_no_show_all(True)
+        button.set_can_focus(focusable)
         button.get_style_context().add_class("simple-nav")
         button.set_tooltip_text(f"Open {title}" if view != "advanced" else "Switch to full native controls")
         controller.navigation_handlers[view] = button.connect(
@@ -219,6 +221,7 @@ def init(screen):
         controller.navigation[view] = button
     controller.button = Gtk.Button(label="Simple", image_position=Gtk.PositionType.LEFT, always_show_image=True)
     controller.button.set_name("main")
+    controller.button.set_can_focus(focusable)
     controller.button.set_image(screen.gtk.Image("main", 24, 24))
     controller.button.set_no_show_all(True)
     controller.button.get_style_context().add_class("simple-mode-toggle")

@@ -218,6 +218,11 @@ class NativeGtkTests(unittest.TestCase):
                              ["Home", "Machine", "Files", "Filament", "Settings", "Advanced"])
             self.assertTrue(navigation["home"].get_active())
             self.assertFalse(self.screen.simple_ui.button.get_visible())
+            navigation["settings"].set_state_flags(self.Gtk.StateFlags.PRELIGHT, False)
+            inactive = navigation["settings"].get_style_context()
+            self.assertEqual(inactive.get_property("border-left-color",
+                                                  navigation["settings"].get_state_flags()).alpha, 0)
+            navigation["settings"].unset_state_flags(self.Gtk.StateFlags.PRELIGHT)
             positions = {view: button.get_allocation().y for view, button in navigation.items()}
             self.screen._cur_panels = ["main_menu", "simple_filament", "bt_lanes"]
             base.update_action_bar()

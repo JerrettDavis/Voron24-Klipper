@@ -71,8 +71,10 @@ button.status, button.file-list, .printing-info button { background-color: @surf
 .simple-sidebar button.simple-nav:checked {
     background-color: @surface; border-color: transparent; border-left-color: @primary;
 }
-.simple-sidebar button.simple-nav:hover, .simple-sidebar button.simple-nav:focus {
-    background-color: @active; border-left-color: @primary;
+.simple-sidebar button.simple-nav:hover { background-color: alpha(@surface, 0.4); }
+.simple-sidebar button.simple-nav:focus { background-color: @active; border-right-color: @muted; }
+.simple-sidebar button.simple-nav:checked:hover, .simple-sidebar button.simple-nav:checked:focus {
+    background-color: @surface;
 }
 button.update { background-color: @success-bg; border-color: @success; }
 button.update label { color: @success; }
