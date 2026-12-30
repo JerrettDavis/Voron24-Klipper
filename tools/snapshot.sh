@@ -79,7 +79,10 @@ rollback() {
   run mkdir -p "$aside"
   run mv "$CFG" "$aside/config"
   run tar -C "$HOME/printer_data" -xzf "$dir/config.tar.gz"
-  [ -f "$dir/database.tar.gz" ] && run tar -C "$HOME/printer_data" -xzf "$dir/database.tar.gz"
+  if [ -f "$dir/database.tar.gz" ]; then
+    run mv "$HOME/printer_data/database" "$aside/database"
+    run tar -C "$HOME/printer_data" -xzf "$dir/database.tar.gz"
+  fi
   if [ -f "$dir/mainsail.tar.gz" ]; then
     run mv "$HOME/mainsail" "$aside/mainsail"
     run tar -C "$HOME" -xzf "$dir/mainsail.tar.gz"
