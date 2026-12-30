@@ -121,7 +121,9 @@ class NativeGtkTests(unittest.TestCase):
                 self.render(self.panel("simple_job"), f"simple_job_{state}")
 
     def test_home_opens_native_file_browser(self):
+        self.screen.printer.data["print_stats"]["state"] = "complete"
         panel = self.panel("simple_home")
+        self.assertEqual(panel.heading.get_text(), "Ready to print")
         panel.print_button.clicked()
         self.screen.show_panel.assert_called_once_with("gcodes", title="Print")
         self.screen._ws.send_method.assert_not_called()

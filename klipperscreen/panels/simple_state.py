@@ -61,6 +61,8 @@ def selected_filament(mmu):
         details.append("Lane empty")
     elif mmu.get("filament") == "Loaded":
         details.append("Loaded")
+    elif mmu.get("filament") == "Unloaded":
+        details.append("Not loaded")
     return {"gate": gate, "name": name or ("Assigned filament" if assigned else "No spool assigned"),
             "details": " / ".join(details), "color": color if re.fullmatch("[0-9a-fA-F]{6}", color) else None}
 

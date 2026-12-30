@@ -21,6 +21,8 @@ class SimpleStateTests(unittest.TestCase):
         self.assertEqual(selected["color"], "01acba")
         self.assertIn("Spool 84", selected["details"])
         self.assertIn("ABS", selected["details"])
+        mmu["filament"] = "Unloaded"
+        self.assertIn("Not loaded", selected_filament(mmu)["details"])
 
     def test_unknown_filament_is_not_invented(self):
         for gate in (-1, None, "0", True, 12):

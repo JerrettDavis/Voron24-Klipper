@@ -28,5 +28,5 @@ class Panel(SimplePanel):
     def render(self):
         super().render()
         status = self.status()
-        self.text(self.heading, phase(status))
+        self.text(self.heading, "Ready to print" if can_prepare(status) else phase(status))
         self.print_button.set_sensitive(can_prepare(status))

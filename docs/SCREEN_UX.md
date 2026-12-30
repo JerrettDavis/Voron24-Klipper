@@ -15,6 +15,7 @@ settings workflows, with progressive disclosure instead of graphs, tuning contro
 - The print screen shows the model thumbnail, progress, an explicitly approximate remaining time, layer, selected
   filament and three temperatures. Preparing, heat soaking, paused, failed, cancelled and complete states are distinct.
   Pause/resume use native Moonraker print methods; cancel requires confirmation. Errors are visible, not treated as success.
+  Attention states prioritize the reason and recovery actions over the thumbnail, filename and secondary layer information.
 - Filament shows the selected physical lane and its actual Happy Hare gate-map/Spoolman material and colour.
   Blank `active_filament` data never substitutes Generic PLA. Existing BoxTurtle load/unload and Spoolman assignment
   panels remain the source of truth. Movement controls are disabled during prints.
