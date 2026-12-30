@@ -14,7 +14,7 @@ check=0; [ "${1:-}" = "--check" ] && check=1
 differs=0
 
 put() { # source, destination folder
-  dst="$2/$(basename "$1")"
+  local dst="$2/$(basename "$1")"
   if cmp -s "$1" "$dst"; then return 0; fi
   differs=1
   if [ "$check" = 1 ]; then echo "         differs: $dst"; return 0; fi

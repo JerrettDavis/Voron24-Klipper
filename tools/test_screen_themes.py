@@ -1,5 +1,8 @@
 import json
+import os
 from pathlib import Path
+import subprocess
+import sys
 import tempfile
 import unittest
 import xml.etree.ElementTree as ET
@@ -8,6 +11,42 @@ from make_screen_themes import COLORS, ROOT, THEMES, contrast, generate
 
 
 class ScreenThemes(unittest.TestCase):
+    @unittest.skipUnless(sys.platform.startswith("linux"), "The native installer targets Linux")
+    def test_installer_preserves_theme_destination_and_stock_icons(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            cfg = root / "config"
+            generate(cfg / "klipperscreen/themes")
+            for name in (
+                "klipper_extras/test.py", "klipper_extras/cal_wizard/test.py",
+                "klipper_extras/printer_guard/test.py", "moonraker_components/test.py",
+                "moonraker_components/test.json", "klipperscreen/panels/test.py", "media/guides/test.json",
+            ):
+                path = cfg / name
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_text("fixture\n")
+            for name in ("klipper/klippy/extras", "moonraker/moonraker/components", "screen/panels", "screen/styles/z-bolt/images"):
+                (root / name).mkdir(parents=True, exist_ok=True)
+            stock = root / "screen/styles/z-bolt/images/stock-only.svg"
+            stock.write_text("stock\n")
+            env = {**os.environ, "CFG": str(cfg), "KLIPPER": str(root / "klipper"),
+                   "MOONRAKER": str(root / "moonraker"), "KLIPPERSCREEN": str(root / "screen"),
+                   "GUIDES": str(root / "guides")}
+            command = ["bash", str(ROOT / "tools/install-extras.sh")]
+            result = subprocess.run(command, env=env, capture_output=True, text=True)
+            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+            for name in THEMES:
+                installed = root / "screen/styles" / name
+                self.assertTrue((installed / "style.conf").is_file())
+                self.assertEqual((installed / "images/stock-only.svg").resolve(), stock)
+            self.assertEqual(stock.read_text(), "stock\n")
+            result = subprocess.run(command + ["--check"], env=env, capture_output=True, text=True)
+            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+            changed = root / "screen/styles/Digital Spell/style.conf"
+            changed.write_text("changed\n")
+            result = subprocess.run(command + ["--check"], env=env, capture_output=True, text=True)
+            self.assertNotEqual(result.returncode, 0)
+
     def test_readable_text_and_semantic_states(self):
         for name, theme in THEMES.items():
             with self.subTest(theme=name):
