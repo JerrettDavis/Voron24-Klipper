@@ -14,6 +14,27 @@ These names identify our own designs. No manufacturer logos, product artwork, pr
 The custom icons are original line drawings. Less-common controls use the installed stock KlipperScreen icons.
 Real spool colours are not remapped to the theme accent; warnings and errors keep separate text and colours.
 
+## Screenshots
+
+**Digital Spell:** captured from the live printer touchscreen after installation.
+
+![Digital Spell on the printer](screen-themes/digital-spell-live.png)
+
+The following are representative GTK previews with sample data, not live native panel captures.
+They illustrate the themes' controls and colours, not a replacement panel layout.
+
+**Orange Twist**
+
+![Orange Twist preview](screen-themes/orange-twist-preview.png)
+
+**Green Fusion**
+
+![Green Fusion preview](screen-themes/green-fusion-preview.png)
+
+**Creative Mix**
+
+![Creative Mix preview](screen-themes/creative-mix-preview.png)
+
 ## Install and select
 
 Run `tools/install-extras.sh` on the Pi. It installs theme files and icon links without restarting any service or
