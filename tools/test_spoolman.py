@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """The lane pages match the boxes, and SPOOL_SET sends the right commands. Needs jinja2.   python3 tools/test_spoolman.py"""
-import ast, asyncio, configparser, importlib.util, os, re, types, unittest
+import ast, asyncio, configparser, importlib.util, json, os, re, types, unittest
 
 import jinja2
 
@@ -101,7 +101,7 @@ class SpoolSet(unittest.TestCase):
         self.assertRaises(Refused, spool_set, dict(spoolman_support='off'), GATE=0, SPOOLID=1)
 
 
-class Sync(unittest.TestCase):
+class Component(unittest.TestCase):
     """spool_sync with a made-up Moonraker and Spoolman."""
     def setUp(self):
         spec = importlib.util.spec_from_file_location('spool_sync', os.path.join(ROOT, 'moonraker_components', 'spool_sync.py'))
@@ -148,6 +148,8 @@ class Sync(unittest.TestCase):
             return await call()
         return asyncio.run(go())
 
+
+class Sync(Component):
     def test_claim_removes_only_the_tray(self):
         self.run_(lambda: self.methods['spool_sync_claim'](spool_id=7))
         self.assertEqual(self.sent[-1], ('PATCH', 'http://x/api/v1/spool/7', {'extra': {'active_tray': None}}))
@@ -187,6 +189,62 @@ class Sync(unittest.TestCase):
         self.server_parts['spoolman'].connected = lambda: False
         self.run_(lambda: self.sync.tick(0.))
         self.assertEqual(self.gcode, [])
+
+
+class Presets(Component):
+    """What the web page and OrcaSlicer get to see of a lane."""
+    def preset(self, vendor, material, name, extra=None):
+        filament = dict(vendor={'name': vendor}, material=material, name=name, extra=extra or {})
+        return self.module.orca_id(filament, self.table)
+
+    table = json.loads(read('moonraker_components', 'orca_filament_ids.json'))
+
+    def named(self, *args, **kw):
+        return self.table.get(self.preset(*args, **kw), [None, None, None])[2]
+
+    def test_brand_product(self):
+        self.assertEqual(self.named('Polymaker', 'ABS', 'PolyLite\u2122\xa0ABS Red'), 'PolyLite ABS')
+        self.assertEqual(self.named('Polymaker', 'PLA', 'Yellow HT-PLA'), 'Polymaker HT-PLA')
+        self.assertEqual(self.named('eSun', 'PLA', 'PLA-Basic Barbie Pink'), 'eSUN PLA-Basic')
+        self.assertEqual(self.named('Sunlu', 'PLA+', 'Silver'), 'SUNLU PLA+')
+
+    def test_generic_when_the_maker_has_no_preset(self):
+        self.assertEqual(self.named('Sunlu', 'ABS', 'Black'), 'Generic ABS')
+        self.assertEqual(self.named('Insignia', 'PLA', 'Matte PLA Blue'), 'Generic PLA Matte')
+        self.assertEqual(self.named(None, 'PLA+', 'Silk Brass'), 'Generic PLA Silk')
+        self.assertEqual(self.preset('Insignia', 'Unobtainium', 'x'), '')
+
+    def test_choice_by_hand_wins(self):
+        self.assertEqual(self.preset('Sunlu', 'ABS', 'Black', {'orca_filament_id': '"P123"'}), 'P123')
+
+    def test_lanes_get_preset_and_colour_and_follow_edits(self):
+        written = []
+
+        async def insert_batch(namespace, records):
+            written.append(records)
+
+        def attributes(spool):
+            return {'color': '', 'name': spool['filament']['name']}
+        hh = types.SimpleNamespace(_get_filament_attr=attributes, spool_location={},
+                                   database=types.SimpleNamespace(insert_batch=insert_batch))
+        self.server_parts['mmu_server'] = hh
+        self.sync.hook_happy_hare()
+        filament = dict(vendor={'name': 'Polymaker'}, material='PLA', name='PolyLite PLA', multi_color_hexes='FF0000,0000FF')
+        self.spools = {6: {'id': 6, 'filament': filament}}
+        attr = hh._get_filament_attr(self.spools[6])
+        self.assertEqual(attr['color'], 'ff0000')
+        hh.spool_location[6] = ('voron', 1, attr)
+        self.run_(lambda: hh.database.insert_batch('lane_data', {'lane1': {'spool_id': 6, 'filament_id': 3},
+                                                                 'lane2': {'spool_id': None, 'filament_id': None}}))
+        self.assertEqual(self.table[written[0]['lane1']['filament_id']][2], 'PolyLite PLA')
+        self.assertIsNone(written[0]['lane2']['filament_id'])
+        self.mmu = [6]
+        for _ in range(2):
+            self.run_(lambda: self.sync.check())
+        self.assertEqual(self.gcode, ['MMU_SPOOLMAN REFRESH=1 QUIET=1'])
+        filament['name'] = 'PolyLite PLA Pro'
+        self.run_(lambda: self.sync.check())
+        self.assertEqual(len(self.gcode), 2)
 
 
 class Settings(unittest.TestCase):

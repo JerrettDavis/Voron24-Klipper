@@ -91,7 +91,8 @@ def main():
         rest = parts[1] if len(parts) > 1 else ""
         if first_cmd is None and cmd not in ("G90", "M83", "M82"):
             first_cmd = cmd
-        if cmd not in ("M73", "M117", "M118", "M400"):      # progress/status markers may trail END_PRINT
+        # Orca can turn off the chamber after END_PRINT; this printer's M141/M191 are no-op compatibility macros.
+        if cmd not in ("M73", "M117", "M118", "M400", "M141", "M191"):
             last_cmd = cmd
 
         if cmd in FORBIDDEN:

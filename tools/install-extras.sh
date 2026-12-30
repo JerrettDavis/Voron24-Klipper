@@ -28,7 +28,7 @@ for f in "$CFG"/klipper_extras/*.py; do put "$f" "$EXTRAS"; done
 for f in "$CFG"/klipper_extras/cal_wizard/*.py; do put "$f" "$EXTRAS/cal_wizard"; done
 for f in "$CFG"/klipper_extras/printer_guard/*.py; do put "$f" "$EXTRAS/printer_guard"; done
 if [ -d "$COMPONENTS" ]; then
-  for f in "$CFG"/moonraker_components/*.py; do put "$f" "$COMPONENTS"; done
+  for f in "$CFG"/moonraker_components/*.py "$CFG"/moonraker_components/*.json; do put "$f" "$COMPONENTS"; done
 else
   echo "Moonraker not found at $COMPONENTS, skipped its component"
 fi

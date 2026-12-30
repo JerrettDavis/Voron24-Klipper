@@ -7,9 +7,10 @@
 #          klippain   clone ~/klippain_config if missing and check out the commit pinned in .VERSION
 #          happyhare  clone ~/Happy-Hare if missing and re-link its Klipper/Moonraker extras (install.sh -f)
 #          extras     copy our own Klipper modules and KlipperScreen page into place (tools/install-extras.sh)
+#          boxturtle  copy mmu/staged/boxturtle_*.cfg to the mmu/base/zz_bt_*.cfg that Klipper loads
 #          can0       install tools/system/can0 into /etc/network/interfaces.d (needs sudo)
 #          services   restart crowsnest + moonraker, and Klipper ONLY if the printer is idle
-#          all        klippain happyhare links extras can0 services (in that order)
+#          all        klippain happyhare links boxturtle extras can0 services (in that order)
 #
 # Typical disaster recovery on a fresh Pi (after Klipper, Moonraker, Mainsail, Crowsnest via KIAUH):
 #   git clone https://github.com/JerrettDavis/voron24-klipper ~/printer_data/config   (move the old dir aside first)
@@ -74,6 +75,15 @@ step_can0() {
   echo "Bring it up with: sudo ifup can0   (or reboot)"
 }
 
+step_boxturtle() {
+  say "BoxTurtle configs"
+  # mmu/staged holds them in git; the printer loads them as mmu/base/zz_bt_*.cfg
+  for f in "$CFG"/mmu/staged/boxturtle_{feeders_commissioning,follow,leds_sensors,wheels_commissioning}.cfg; do
+    n="${f##*/boxturtle_}"
+    run cp "$f" "$CFG/mmu/base/zz_bt_$n"
+  done
+}
+
 step_services() {
   say "Services"
   state=$(curl -fsS -m 5 "$MR/printer/objects/query?print_stats" 2>/dev/null | python3 -c 'import sys,json; print(json.load(sys.stdin)["result"]["status"]["print_stats"]["state"])' 2>/dev/null || echo unknown)
@@ -87,7 +97,7 @@ step_services() {
 }
 
 [ "${1:-}" = "--dry-run" ] && { dry=1; shift; }
-[ $# -ge 1 ] || { sed -n '2,15p' "$0"; exit 2; }
+[ $# -ge 1 ] || { sed -n '2,16p' "$0"; exit 2; }
 for s in "$@"; do
   case "$s" in
     klippain)  step_klippain ;;
@@ -96,7 +106,8 @@ for s in "$@"; do
     extras)    step_extras ;;
     can0)      step_can0 ;;
     services)  step_services ;;
-    all)       step_klippain; step_happyhare; step_links; step_extras; step_can0; step_services ;;
+    boxturtle) step_boxturtle ;;
+    all)       step_klippain; step_happyhare; step_links; step_boxturtle; step_extras; step_can0; step_services ;;
     *) echo "unknown step: $s"; exit 2 ;;
   esac
 done
