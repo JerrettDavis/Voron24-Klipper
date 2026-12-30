@@ -51,6 +51,13 @@ commercial-ready**. The agreed refinements were clearer assignment/nozzle langua
 purposeful original task icons, less distracting navigation, and useful completion/recovery guidance.
 The revised implementation addresses those gaps without altering the native Advanced panels or copying vendor assets.
 
+After three rounds, the committee found **no remaining critical Simple-mode design defects**. The visual reviewer
+judged it commercially credible and visually ready; the usability reviewer judged it a commercially credible beta
+for this known machine. Final refinements retained paused-job context, made fault recovery primary and cancellation
+subordinate, and verified the native confirmation's Keep printing default. Its message is centered for better balance.
+These are design judgments, not production certification: navigation and mode persistence were exercised on the device,
+but a new live print/pause/runout/recovery cycle was not performed for this review.
+
 Pattern references, not claims of equivalent hardware features or formal commercial certification:
 
 - [Bambu Lab A1 screen operation](https://wiki.bambulab.com/en/A1/screen-operation): filament selection and load/unload.

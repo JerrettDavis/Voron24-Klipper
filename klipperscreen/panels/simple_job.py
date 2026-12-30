@@ -93,7 +93,8 @@ class Panel(SimplePanel):
                    {"name": "Cancel print", "response": Gtk.ResponseType.OK, "style": "dialog-error"}]
         filename = PurePosixPath(self.status().get("print_stats", {}).get("filename") or "").name or "this print"
         dialog = self._gtk.Dialog("Cancel print", buttons, Gtk.Label(
-            label=f"Stop {filename}?\nThis cannot be undone.", wrap=True), self.cancel_confirmed)
+            label=f"Stop {filename}?\nThis cannot be undone.", wrap=True, vexpand=True, valign=Gtk.Align.CENTER),
+            self.cancel_confirmed)
         dialog.set_default_response(Gtk.ResponseType.CANCEL)
 
     def cancel_confirmed(self, dialog, response):
