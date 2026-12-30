@@ -1,48 +1,45 @@
 {
  "type": "filament",
- "name": "Generic PLA test",
+ "name": "PolyLite ABS @Voron24",
  "from": "User",
  "activate_air_filtration": [
   "0"
  ],
- "chamber_temperatures": [
-  "0"
- ],
  "close_fan_the_first_x_layers": [
-  "1"
+  "3"
  ],
  "complete_print_exhaust_fan_speed": [
   "70"
  ],
  "cool_plate_temp": [
-  "60"
+  "0"
  ],
  "cool_plate_temp_initial_layer": [
-  "60"
+  "0"
  ],
  "during_print_exhaust_fan_speed": [
   "70"
  ],
  "eng_plate_temp": [
-  "60"
+  "100"
  ],
  "eng_plate_temp_initial_layer": [
-  "60"
+  "100"
  ],
  "fan_cooling_layer_time": [
-  "100"
+  "30"
  ],
  "fan_max_speed": [
-  "100"
+  "80"
  ],
  "fan_min_speed": [
-  "100"
+  "10"
  ],
  "filament_cost": [
-  "20"
+  "26.9"
  ],
  "filament_density": [
-  "1.24"
+  "1.12"
  ],
  "filament_deretraction_speed": [
   "nil"
@@ -51,7 +48,7 @@
   "1.75"
  ],
  "filament_flow_ratio": [
-  "0.98"
+  "0.95"
  ],
  "filament_is_support": [
   "0"
@@ -64,6 +61,12 @@
  ],
  "filament_minimal_purge_on_wipe_tower": [
   "15"
+ ],
+ "filament_multitool_ramming": [
+  "1"
+ ],
+ "filament_multitool_ramming_volume": [
+  "10"
  ],
  "filament_retract_before_wipe": [
   "nil"
@@ -87,16 +90,16 @@
   "nil"
  ],
  "filament_settings_id": [
-  "Generic PLA test"
+  "PolyLite ABS @Voron24"
  ],
  "filament_soluble": [
   "0"
  ],
  "filament_type": [
-  "PLA"
+  "ABS"
  ],
  "filament_vendor": [
-  "Generic"
+  "Polymaker"
  ],
  "filament_wipe": [
   "nil"
@@ -120,7 +123,7 @@
   "10%"
  ],
  "filament_scarf_gap": [
-  "15%"
+  "0%"
  ],
  "filament_scarf_length": [
   "10"
@@ -129,22 +132,22 @@
   "100%"
  ],
  "hot_plate_temp": [
-  "60"
- ],
- "hot_plate_temp_initial_layer": [
-  "60"
- ],
- "nozzle_temperature": [
-  "205"
- ],
- "nozzle_temperature_initial_layer": [
-  "210"
- ],
- "overhang_fan_speed": [
   "100"
  ],
+ "hot_plate_temp_initial_layer": [
+  "100"
+ ],
+ "nozzle_temperature": [
+  "245"
+ ],
+ "nozzle_temperature_initial_layer": [
+  "245"
+ ],
+ "overhang_fan_speed": [
+  "80"
+ ],
  "overhang_fan_threshold": [
-  "50%"
+  "25%"
  ],
  "reduce_fan_stop_start_freq": [
   "1"
@@ -153,50 +156,61 @@
   "3"
  ],
  "supertack_plate_temp": [
-  "45"
+  "0"
  ],
  "supertack_plate_temp_initial_layer": [
-  "45"
+  "0"
  ],
  "slow_down_for_layer_cooling": [
   "1"
  ],
  "slow_down_layer_time": [
-  "4"
+  "3"
  ],
  "slow_down_min_speed": [
   "10"
  ],
  "temperature_vitrification": [
-  "45"
+  "110"
  ],
  "textured_plate_temp": [
-  "60"
+  "100"
  ],
  "textured_plate_temp_initial_layer": [
-  "60"
+  "100"
  ],
  "filament_start_gcode": [
-  "; Filament gcode\n"
+  ""
  ],
  "filament_end_gcode": [
-  "; filament end gcode\n"
+  ""
  ],
  "compatible_printers": [
-  "Voron 2.4 350 0.4 nozzle"
+  "Voron 2.4r2 350 0.4 nozzle"
  ],
- "filament_id": "OGFL99",
- "additional_cooling_fan_speed": [
-  "70"
- ],
- "nozzle_temperature_range_low": [
-  "190"
+ "filament_multitool_ramming_flow": [
+  "15"
  ],
  "nozzle_temperature_range_high": [
+  "280"
+ ],
+ "nozzle_temperature_range_low": [
   "240"
  ],
- "renamed_from": "My Generic PLA",
+ "filament_id": "OFOvv91M",
+ "chamber_temperature": [
+  "40"
+ ],
+ "activate_chamber_temp_control": [
+  "1"
+ ],
  "enable_pressure_advance": [
+  "0"
+ ],
+ "adaptive_pressure_advance": [
+  "0"
+ ],
+ "additional_cooling_fan_speed": [
   "0"
  ],
  "compatible_printers_condition": "",

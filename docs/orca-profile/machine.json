@@ -1,6 +1,6 @@
 {
  "type": "machine",
- "name": "Voron 2.4 350 0.4 nozzle",
+ "name": "Voron 2.4r2 350 0.4 nozzle",
  "from": "User",
  "printer_technology": "FFF",
  "deretraction_speed": [
@@ -13,7 +13,6 @@
   "0x0"
  ],
  "gcode_flavor": "klipper",
- "silent_mode": "0",
  "machine_max_acceleration_e": [
   "5000",
   "5000"
@@ -59,12 +58,12 @@
   "2.5"
  ],
  "machine_max_jerk_x": [
-  "12",
-  "12"
+  "5",
+  "5"
  ],
  "machine_max_jerk_y": [
-  "12",
-  "12"
+  "5",
+  "5"
  ],
  "machine_max_jerk_z": [
   "0.2",
@@ -91,7 +90,7 @@
  "nozzle_diameter": [
   "0.4"
  ],
- "printer_settings_id": "Voron 2.4 350 0.4 nozzle",
+ "printer_settings_id": "Voron 2.4r2 350 0.4 nozzle",
  "printer_variant": "0.4",
  "retraction_minimum_travel": [
   "1"
@@ -125,18 +124,18 @@
  "wipe": [
   "0"
  ],
- "default_print_profile": "0.20mm Standard @Voron",
+ "default_print_profile": "Voron24 0.20 standard",
  "before_layer_change_gcode": ";BEFORE_LAYER_CHANGE\n;[layer_z]\nG92 E0",
- "machine_start_gcode": "START_PRINT BED_TEMP=[bed_temperature_initial_layer_single] EXTRUDER_TEMP=[nozzle_temperature_initial_layer] CHAMBER=[chamber_temperature] SOAK=0 SYNC_MMU_EXTRUDER=1 MATERIAL={filament_type[initial_tool]} SIZE={first_layer_print_min[0]}_{first_layer_print_min[1]}_{first_layer_print_max[0]}_{first_layer_print_max[1]} INITIAL_TOOL={initial_tool} TOOLS_USED=!referenced_tools! TOTAL_LAYER=[total_layer_count]",
+ "machine_start_gcode": "START_PRINT BED_TEMP=[bed_temperature_initial_layer_single] EXTRUDER_TEMP={nozzle_temperature_initial_layer[initial_tool]} CHAMBER={chamber_temperature[initial_tool]} SOAK=8 SYNC_MMU_EXTRUDER=1 CHECK_GATES=1 MATERIAL={if filament_type[initial_tool] == \"PETG\"}PET{elsif filament_type[initial_tool] == \"PLA+\"}PLA{elsif filament_type[initial_tool] == \"ABS+\"}ABS{else}{filament_type[initial_tool]}{endif} SIZE={first_layer_print_min[0]}_{first_layer_print_min[1]}_{first_layer_print_max[0]}_{first_layer_print_max[1]} INITIAL_TOOL={initial_tool} TOOLS_USED=!referenced_tools! TOTAL_LAYER=[total_layer_count]",
  "machine_end_gcode": "END_PRINT",
  "machine_max_acceleration_travel": [
   "8000",
   "8000"
  ],
- "z_hop_types": "Normal Lift",
+ "z_hop_types": "Slope Lift",
  "machine_pause_gcode": "PAUSE",
  "default_filament_profile": [
-  "Generic PLA @System"
+  "PolyLite ABS @Voron24"
  ],
  "bed_exclude_area": [
   "0x0"
@@ -152,6 +151,12 @@
   "350x350",
   "0x350"
  ],
+ "print_host": "voron24.jerrettdavis.com",
+ "printer_agent": "moonraker",
+ "printer_structure": "corexy",
+ "thumbnails": "48x48/PNG, 300x300/PNG",
+ "support_chamber_temp_control": "1",
+ "support_air_filtration": "1",
  "use_firmware_retraction": "1",
  "retract_when_changing_filament": [
   "0"
@@ -164,6 +169,7 @@
  "extra_loading_move": "0",
  "high_current_on_filament_swap": "0",
  "time_lapse_gcode": "",
+ "enable_pre_heating": "0",
  "compatible_printers": [],
  "compatible_printers_condition": "",
  "is_custom_defined": "1"
