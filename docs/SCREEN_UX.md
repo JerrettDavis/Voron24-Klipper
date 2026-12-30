@@ -45,6 +45,9 @@ Unreadable settings produce a visible warning and select stock advanced controls
 
 ## Design committee
 
+The three-round verdict below applies to the earlier guided-UI revision, not a certification of every subsequent
+visual change.
+
 Three independent reviewers assessed the original actual captures for visual finish, everyday usability and
 documented commercial-printer interaction patterns. Their initial verdict was **a promising prototype, not yet
 commercial-ready**. The agreed refinements were clearer assignment/nozzle language, one dominant home action,
@@ -65,6 +68,21 @@ Pattern references, not claims of equivalent hardware features or formal commerc
   explicit load/unload terminology and operation feedback.
 - [Prusa Pro HT90 touchscreen menu](https://help.prusa3d.com/article/lcd-menu-ht90_726409):
   everyday print actions with detailed controls behind More.
+
+## Modern visual direction
+
+The current revision removes neon outlines, corner brackets and coloured tile edges. Graphite surfaces, consistent
+14px corners, quieter navigation and the already-installed NanumSquare typeface establish hierarchy without ornamental
+frames. A solid, high-contrast primary action replaces the outlined control; its original icon uses matching dark ink.
+Smaller task icons, restrained typography and round true-colour spool swatches keep the screen clear at 800x480.
+The other three original themes use this same visual system with soft apricot, sage and blue accents.
+
+Two returning reviewers judged the refresh genuinely more modern. The usability review identified that bare-text
+secondary controls were too easy to mistake for captions; they now retain quiet tonal containers, including Cancel
+and the sidebar mode switch. Supporting text is slightly larger, and disabled controls retain distinct dimmed states.
+
+This is a presentation change: Simple/Advanced switching, native confirmations, fault recovery, Spoolman assignments
+and printer macros retain their existing behavior. Stock appearance and full native Advanced controls remain available.
 
 ## Actual touchscreen captures
 

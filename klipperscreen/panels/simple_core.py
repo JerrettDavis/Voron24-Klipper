@@ -1,4 +1,5 @@
 import logging
+import math
 import time
 
 import gi
@@ -50,7 +51,11 @@ class SimplePanel(ScreenPanel):
             box.pack_start(self.label(subtitle, "simple-muted", True), False, False, 0)
         if icon:
             row = Gtk.Box(spacing=12, valign=Gtk.Align.CENTER)
-            row.pack_start(self._gtk.Image(icon, width=icon_size, height=icon_size), False, False, 0)
+            action = (self._gtk.PixbufFromIcon(f"{icon}-action", icon_size, icon_size)
+                      if style == "simple-primary" else None)
+            image = Gtk.Image.new_from_pixbuf(action) if action is not None else self._gtk.Image(
+                icon, width=icon_size, height=icon_size)
+            row.pack_start(image, False, False, 0)
             row.pack_start(box, True, True, 0)
             button.add(row)
         else:
@@ -110,7 +115,7 @@ class SimplePanel(ScreenPanel):
         return button
 
     def draw_swatch(self, widget, context):
-        context.rectangle(2, 2, 18, 18)
+        context.arc(11, 11, 9, 0, 2 * math.pi)
         if self.filament_color:
             context.set_source_rgb(*(int(self.filament_color[index:index + 2], 16) / 255 for index in (0, 2, 4)))
             context.fill_preserve()

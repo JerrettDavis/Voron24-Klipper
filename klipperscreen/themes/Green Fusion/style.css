@@ -7,55 +7,55 @@
 @define-color warning-bg #50341B;
 @define-color error #FFB5BE;
 @define-color error-bg #4A1E2A;
-@define-color bg #101714;
-@define-color surface #202C25;
-@define-color active #284332;
-@define-color border #50655A;
-@define-color primary #80E5A0;
-@define-color secondary #A6D9E8;
-@define-color color1 #80E5A0;
-@define-color color2 #A6D9E8;
+@define-color bg #111614;
+@define-color surface #212825;
+@define-color active #303A34;
+@define-color border #3D4942;
+@define-color primary #A6D8B7;
+@define-color secondary #CADDD1;
+@define-color color1 #A6D8B7;
+@define-color color2 #CADDD1;
 @define-color color3 #A3E6BF;
 @define-color color4 #FFD17A;
-@define-color text-inv #101714;
+@define-color text-inv #111614;
 @define-color echo #A3E6BF;
-@define-color lines #50655A;
-@define-color switch-scale-bg #80E5A0;
+@define-color lines #3D4942;
+@define-color switch-scale-bg #A6D8B7;
 
-* { color: @text; font-family: "DejaVu Sans"; text-shadow: none; }
+* { color: @text; font-family: "NanumSquare", "DejaVu Sans"; text-shadow: none; }
 window, junction, list, list row, treeview.view, scrolledwindow, viewport,
 textview, textview text, .content, .system-program-grid { background-color: @bg; }
 label { color: @text; }
-.title_bar { background-color: @surface; border-bottom: 2px solid @primary; }
-.title_bar label { font-weight: 600; }
-.action_bar { background-color: @surface; border-right: 1px solid @border; }
+.title_bar { background-color: @bg; border-bottom: 1px solid alpha(@border, 0.35); }
+.title_bar label { font-weight: 400; }
+.action_bar { background-color: @bg; border-right: 0; }
 button, button.color1, button.color2, button.color3, button.color4 {
     background-image: none;
     background-color: @surface;
-    border: 1px solid @border;
+    border: 1px solid transparent;
     border-radius: 14px;
     min-height: 44px;
     min-width: 44px;
     margin: 4px;
     padding: 6px 8px;
-    box-shadow: none;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12);
 }
-button.color1 { border-bottom: 2px solid @color1; }
-button.color2 { border-bottom: 2px solid @color2; }
-button.color3 { border-bottom: 2px solid @color3; }
-button.color4 { border-bottom: 2px solid @color4; }
 button:hover, button:focus, button.color1:focus, button.color2:focus,
 button.color3:focus, button.color4:focus { border-color: @primary; background-color: @active; }
 button:active, button:checked, button.active, .button_active,
 .horizontal_togglebuttons_active { background-color: @active; border-color: @primary; }
 button:disabled, button.color1:disabled, button.color2:disabled,
 button.color3:disabled, button.color4:disabled {
-    background-color: @bg; border: 1px solid @border; opacity: 0.65; box-shadow: none;
+    background-color: @bg; border: 1px solid transparent; opacity: 0.65; box-shadow: none;
 }
 button:disabled label, button.color1:disabled label, button.color2:disabled label,
 button.color3:disabled label, button.color4:disabled label { color: @muted; }
 button.status, button.file-list, .printing-info button { background-color: @surface; }
-.action_bar button { padding: 4px; }
+.action_bar button { padding: 4px; background-color: transparent; box-shadow: none; }
+.action_bar button:hover, .action_bar button:focus { background-color: @surface; border-color: transparent; }
+.action_bar button:active { background-color: @active; }
+.action_bar button.simple-mode-toggle { background-color: @surface; }
+.action_bar button.simple-mode-toggle:active { background-color: @active; }
 button.update { background-color: @success-bg; border-color: @success; }
 button.update label { color: @success; }
 button.invalid { background-color: @error-bg; border-color: @error; }
@@ -78,7 +78,7 @@ menu, menuitem, popover {
 menuitem:hover { background-color: @active; }
 popover button, .dialog button { min-height: 44px; padding: 6px 12px; }
 .dialog {
-    background-color: @surface; border: 2px solid @primary;
+    background-color: @surface; border: 1px solid @border;
     border-radius: 14px; padding: 8px 12px; margin: 8px;
 }
 switch, treeview.view check {
@@ -100,9 +100,10 @@ separator { background-color: @border; }
 .horizontal_togglebuttons_active label { color: @primary; }
 .keyboard_pad, .numpad_key, .numpad_button { background-color: @surface; border-color: @border; }
 .keyboard_pad { min-height: 36px; padding: 2px; margin: 2px; }
-textview, textview text, .printing-progress-text, .printing-info-secondary, .time {
+textview, textview text {
     font-family: "DejaVu Sans Mono";
 }
+.printing-progress-text, .printing-info-secondary, .time { font-family: "NanumSquare", "DejaVu Sans"; }
 .print-info, .printing-status, textview .time { color: @muted; }
 .printing-status { font-style: normal; }
 .printing-progress-text { color: @primary; font-weight: 600; }
@@ -124,17 +125,18 @@ textview, textview text, .printing-progress-text, .printing-info-secondary, .tim
 .message button { background-color: @surface; border-color: @error; padding: 8px 12px; }
 .message button label { color: @text; }
 .simple-ui .simple-muted { color: @muted; }
-.simple-ui button.simple-primary { background-color: @active; border-color: @primary; }
-.simple-ui button.simple-primary label { color: @primary; }
-.simple-ui button.simple-primary .simple-muted { color: @muted; }
-.simple-ui .simple-progress-number { color: @primary; }
+.simple-ui button.simple-primary { background-color: @primary; border-color: transparent; }
+.simple-ui button.simple-primary label { color: @bg; }
+.simple-ui button.simple-primary .simple-muted { color: @bg; }
+.simple-ui .simple-progress-number { color: @text; }
 .simple-ui .simple-alert { background-color: @warning-bg; color: @warning; border-radius: 14px; }
 .simple-ui button.simple-card { background-color: @surface; }
-.simple-ui button.simple-secondary { background-color: @bg; }
+.simple-ui button.simple-secondary { background-color: @surface; box-shadow: none; }
 .simple-ui button.simple-secondary:hover, .simple-ui button.simple-secondary:focus,
 .simple-ui button.simple-secondary:active { background-color: @active; border-color: @primary; }
-.simple-ui button.simple-primary:active { background-color: @surface; }
+.simple-ui button.simple-primary:active { background-color: @primary; opacity: 0.9; }
 .simple-ui button.simple-danger label { color: @error; }
+.dialog button.dialog-info { border-color: @primary; }
 .simple-ui .simple-ok { background-color: @success-bg; border-radius: 14px; }
 .simple-ui .simple-ok label { color: @success; }
 .simple-ui .simple-warning { background-color: @warning-bg; border-radius: 14px; }

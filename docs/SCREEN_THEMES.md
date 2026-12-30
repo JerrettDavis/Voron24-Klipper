@@ -6,10 +6,10 @@ Four original visual themes cover the native interface: home and print screens, 
 file lists, settings, dialogs, keyboards, sliders and notifications. They share KlipperScreen's controls and behavior;
 they are not replacement applications or copied manufacturer interfaces.
 
-- **Orange Twist:** warm orange, graphite surfaces, pronounced lower edges and compact rounded corners.
-- **Green Fusion:** soft green, clean dark cards and wider rounded corners.
-- **Creative Mix:** cool blue and lilac accents with structured dark panels.
-- **Digital Spell:** cyan and violet, near-black surfaces, angular corners and restrained static highlights.
+- **Orange Twist:** soft apricot actions on warm graphite.
+- **Green Fusion:** sage-green actions on quiet dark surfaces.
+- **Creative Mix:** soft blue and lilac accents on slate.
+- **Digital Spell:** paper-white actions, graphite surfaces and restrained cool accents.
 - **KlipperScreen:** an alias for the untouched stock Z-bolt theme. All other installed stock themes also remain available.
 
 These names identify our own designs. No manufacturer logos, product artwork, proprietary icons or signature layouts are included.
@@ -17,6 +17,10 @@ The custom icons are original line drawings. Less-common controls use the instal
 Real spool colours are not remapped to the theme accent; warnings and errors keep separate text and colours.
 
 ## Screenshots
+
+These images archive the earlier visual revision. The current themes replace its neon framing and coloured
+lower edges with quiet surfaces, consistent rounded geometry and a solid primary action. See the
+[current deployed touchscreen captures](SCREEN_UX.md#actual-touchscreen-captures) for the modern revision.
 
 **Digital Spell:** captured from the live printer touchscreen after theme installation, before the Simple-mode UX work.
 
@@ -47,7 +51,7 @@ In KlipperScreen, open **Settings > Icon Theme** and select any of the five name
 despite the upstream setting's name. Changes use KlipperScreen's native live-switch callback and persist through its settings.
 There is no dependency on an external browser, network font or animation service.
 
-For the preferred retro-futuristic look, select **Digital Spell**. To revert, select **KlipperScreen** or **Z-bolt (default)**.
+The preferred modern appearance is **Digital Spell**. To revert, select **KlipperScreen** or **Z-bolt (default)**.
 If a custom theme prevents the UI from opening, set `theme: z-bolt` in `[main]` of `KlipperScreen.conf`,
 remove any saved `#~# theme = ...` override, then restart only KlipperScreen.
 

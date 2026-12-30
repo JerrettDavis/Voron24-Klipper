@@ -7,109 +7,110 @@
 @define-color warning-bg #50341B;
 @define-color error #FFB5BE;
 @define-color error-bg #4A1E2A;
-@define-color bg #111820;
-@define-color surface #22303E;
-@define-color active #243F57;
-@define-color border #526A80;
-@define-color primary #87CBFF;
-@define-color secondary #C2BAFF;
-@define-color color1 #87CBFF;
-@define-color color2 #C2BAFF;
+@define-color bg #12161C;
+@define-color surface #222933;
+@define-color active #303A47;
+@define-color border #414B59;
+@define-color primary #A9C7EA;
+@define-color secondary #D0CBE6;
+@define-color color1 #A9C7EA;
+@define-color color2 #D0CBE6;
 @define-color color3 #A3E6BF;
 @define-color color4 #FFD17A;
-@define-color text-inv #111820;
+@define-color text-inv #12161C;
 @define-color echo #A3E6BF;
-@define-color lines #526A80;
-@define-color switch-scale-bg #87CBFF;
+@define-color lines #414B59;
+@define-color switch-scale-bg #A9C7EA;
 
-* { color: @text; font-family: "DejaVu Sans"; text-shadow: none; }
+* { color: @text; font-family: "NanumSquare", "DejaVu Sans"; text-shadow: none; }
 window, junction, list, list row, treeview.view, scrolledwindow, viewport,
 textview, textview text, .content, .system-program-grid { background-color: @bg; }
 label { color: @text; }
-.title_bar { background-color: @surface; border-bottom: 2px solid @primary; }
-.title_bar label { font-weight: 600; }
-.action_bar { background-color: @surface; border-right: 1px solid @border; }
+.title_bar { background-color: @bg; border-bottom: 1px solid alpha(@border, 0.35); }
+.title_bar label { font-weight: 400; }
+.action_bar { background-color: @bg; border-right: 0; }
 button, button.color1, button.color2, button.color3, button.color4 {
     background-image: none;
     background-color: @surface;
-    border: 1px solid @border;
-    border-radius: 10px;
+    border: 1px solid transparent;
+    border-radius: 14px;
     min-height: 44px;
     min-width: 44px;
     margin: 4px;
     padding: 6px 8px;
-    box-shadow: none;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12);
 }
-button.color1 { border-bottom: 3px solid @color1; }
-button.color2 { border-bottom: 3px solid @color2; }
-button.color3 { border-bottom: 3px solid @color3; }
-button.color4 { border-bottom: 3px solid @color4; }
 button:hover, button:focus, button.color1:focus, button.color2:focus,
 button.color3:focus, button.color4:focus { border-color: @primary; background-color: @active; }
 button:active, button:checked, button.active, .button_active,
 .horizontal_togglebuttons_active { background-color: @active; border-color: @primary; }
 button:disabled, button.color1:disabled, button.color2:disabled,
 button.color3:disabled, button.color4:disabled {
-    background-color: @bg; border: 1px solid @border; opacity: 0.65; box-shadow: none;
+    background-color: @bg; border: 1px solid transparent; opacity: 0.65; box-shadow: none;
 }
 button:disabled label, button.color1:disabled label, button.color2:disabled label,
 button.color3:disabled label, button.color4:disabled label { color: @muted; }
 button.status, button.file-list, .printing-info button { background-color: @surface; }
-.action_bar button { padding: 4px; }
+.action_bar button { padding: 4px; background-color: transparent; box-shadow: none; }
+.action_bar button:hover, .action_bar button:focus { background-color: @surface; border-color: transparent; }
+.action_bar button:active { background-color: @active; }
+.action_bar button.simple-mode-toggle { background-color: @surface; }
+.action_bar button.simple-mode-toggle:active { background-color: @active; }
 button.update { background-color: @success-bg; border-color: @success; }
 button.update label { color: @success; }
 button.invalid { background-color: @error-bg; border-color: @error; }
 button.invalid label { color: @error; }
 .active image { background-color: transparent; }
 frame, .frame-item, .updater-item {
-    background-color: @surface; border-bottom: 1px solid @border; border-radius: 10px;
+    background-color: @surface; border-bottom: 1px solid @border; border-radius: 14px;
 }
 .frame-item { padding: 4px 6px; }
 list row:selected, treeview.view:selected { background-color: @active; }
 entry, spinbutton, combobox button {
     background-color: @surface; color: @text; border: 1px solid @border;
-    border-radius: 10px; min-height: 44px; padding: 4px 8px;
+    border-radius: 14px; min-height: 44px; padding: 4px 8px;
 }
 entry:focus, spinbutton:focus, combobox button:focus { border-color: @primary; }
 entry selection, textview text selection { background-color: @primary; color: @bg; }
 menu, menuitem, popover {
-    background-color: @surface; color: @text; border-color: @border; border-radius: 10px;
+    background-color: @surface; color: @text; border-color: @border; border-radius: 14px;
 }
 menuitem:hover { background-color: @active; }
 popover button, .dialog button { min-height: 44px; padding: 6px 12px; }
 .dialog {
-    background-color: @surface; border: 2px solid @primary;
-    border-radius: 10px; padding: 8px 12px; margin: 8px;
+    background-color: @surface; border: 1px solid @border;
+    border-radius: 14px; padding: 8px 12px; margin: 8px;
 }
 switch, treeview.view check {
-    background-color: @surface; border: 1px solid @border; border-radius: 10px; min-height: 36px;
+    background-color: @surface; border: 1px solid @border; border-radius: 14px; min-height: 36px;
 }
 switch:checked, treeview.view check:checked { background-color: @primary; border-color: @primary; color: @bg; }
-switch slider { background-image: none; background-color: @muted; border-radius: 10px; }
+switch slider { background-image: none; background-color: @muted; border-radius: 14px; }
 switch:checked slider { background-color: @bg; }
 scale { min-height: 44px; }
-trough { background-color: @surface; border: 1px solid @border; border-radius: 10px; min-height: 12px; }
+trough { background-color: @surface; border: 1px solid @border; border-radius: 14px; min-height: 12px; }
 trough highlight, trough progress {
-    background-color: @primary; border: 0; border-radius: 10px; min-height: 12px;
+    background-color: @primary; border: 0; border-radius: 14px; min-height: 12px;
 }
 scale trough slider { background-image: none; background-color: @primary; border: 2px solid @bg; min-height: 28px; min-width: 28px; }
 scrollbar, scrollbar trough { background-color: @bg; border: 0; }
-scrollbar slider { background-color: @border; border-radius: 10px; min-width: 16px; }
+scrollbar slider { background-color: @border; border-radius: 14px; min-width: 16px; }
 separator { background-color: @border; }
-.horizontal_togglebuttons { border-color: @border; border-radius: 10px; min-height: 44px; }
+.horizontal_togglebuttons { border-color: @border; border-radius: 14px; min-height: 44px; }
 .horizontal_togglebuttons_active label { color: @primary; }
 .keyboard_pad, .numpad_key, .numpad_button { background-color: @surface; border-color: @border; }
 .keyboard_pad { min-height: 36px; padding: 2px; margin: 2px; }
-textview, textview text, .printing-progress-text, .printing-info-secondary, .time {
+textview, textview text {
     font-family: "DejaVu Sans Mono";
 }
+.printing-progress-text, .printing-info-secondary, .time { font-family: "NanumSquare", "DejaVu Sans"; }
 .print-info, .printing-status, textview .time { color: @muted; }
 .printing-status { font-style: normal; }
 .printing-progress-text { color: @primary; font-weight: 600; }
 .printing-status-label { color: @text; }
 .spoolman_low { color: @warning; }
 .message_popup {
-    background-color: @surface; border: 2px solid @primary; border-radius: 10px;
+    background-color: @surface; border: 2px solid @primary; border-radius: 14px;
 }
 .message_popup_echo, .message_popup_echo button { background-color: @success-bg; border-color: @success; }
 .message_popup_echo label { color: @success; }
@@ -124,20 +125,21 @@ textview, textview text, .printing-progress-text, .printing-info-secondary, .tim
 .message button { background-color: @surface; border-color: @error; padding: 8px 12px; }
 .message button label { color: @text; }
 .simple-ui .simple-muted { color: @muted; }
-.simple-ui button.simple-primary { background-color: @active; border-color: @primary; }
-.simple-ui button.simple-primary label { color: @primary; }
-.simple-ui button.simple-primary .simple-muted { color: @muted; }
-.simple-ui .simple-progress-number { color: @primary; }
-.simple-ui .simple-alert { background-color: @warning-bg; color: @warning; border-radius: 10px; }
+.simple-ui button.simple-primary { background-color: @primary; border-color: transparent; }
+.simple-ui button.simple-primary label { color: @bg; }
+.simple-ui button.simple-primary .simple-muted { color: @bg; }
+.simple-ui .simple-progress-number { color: @text; }
+.simple-ui .simple-alert { background-color: @warning-bg; color: @warning; border-radius: 14px; }
 .simple-ui button.simple-card { background-color: @surface; }
-.simple-ui button.simple-secondary { background-color: @bg; }
+.simple-ui button.simple-secondary { background-color: @surface; box-shadow: none; }
 .simple-ui button.simple-secondary:hover, .simple-ui button.simple-secondary:focus,
 .simple-ui button.simple-secondary:active { background-color: @active; border-color: @primary; }
-.simple-ui button.simple-primary:active { background-color: @surface; }
+.simple-ui button.simple-primary:active { background-color: @primary; opacity: 0.9; }
 .simple-ui button.simple-danger label { color: @error; }
-.simple-ui .simple-ok { background-color: @success-bg; border-radius: 10px; }
+.dialog button.dialog-info { border-color: @primary; }
+.simple-ui .simple-ok { background-color: @success-bg; border-radius: 14px; }
 .simple-ui .simple-ok label { color: @success; }
-.simple-ui .simple-warning { background-color: @warning-bg; border-radius: 10px; }
+.simple-ui .simple-warning { background-color: @warning-bg; border-radius: 14px; }
 .simple-ui .simple-warning label { color: @warning; }
 .screensaver, .screensaver button, .screensaver button:hover,
 .screensaver button:focus, .screensaver button:active { background-color: black; border: 0; box-shadow: none; }

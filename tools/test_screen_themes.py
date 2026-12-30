@@ -63,6 +63,7 @@ class ScreenThemes(unittest.TestCase):
                     for foreground in ("text", "muted"):
                         self.assertGreaterEqual(contrast(COLORS[foreground], theme[background]), 4.5)
                 self.assertGreaterEqual(contrast(theme["primary"], theme["surface"]), 4.5)
+                self.assertGreaterEqual(contrast(theme["bg"], theme["primary"]), 4.5)
         for state in ("success", "warning", "error"):
             self.assertGreaterEqual(contrast(COLORS[state], COLORS[state + "-bg"]), 4.5)
 
@@ -78,6 +79,9 @@ class ScreenThemes(unittest.TestCase):
                         self.assertEqual(root.attrib["viewBox"], "0 0 64 64")
                     for tool in range(12):
                         self.assertIn(f">{tool}</text>", (folder / "images" / f"extruder-{tool}.svg").read_text())
+                    for icon in ("printer", "spool"):
+                        action = ET.parse(folder / "images" / f"{icon}-action.svg").getroot()
+                        self.assertEqual(action[0].attrib["stroke"], THEMES[folder.name]["bg"])
                     css = (folder / "style.css").read_text()
                     for token in ("RADIUS", "EDGE", "SHADOW"):
                         self.assertNotIn(token, css)

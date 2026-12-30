@@ -73,6 +73,14 @@ class NativeGtkTests(unittest.TestCase):
         self.screen.files.has_thumbnail.return_value = False
         self.screen._ws.send_method.return_value = True
         self.screen.gtk = KlippyGtk(self.screen)
+        images = Path(self.directory.name) / "images"
+        images.mkdir()
+        for source in (ROOT / "klipperscreen/themes/Digital Spell/images").iterdir():
+            (images / source.name).symlink_to(source)
+        for source in (self.ks / "styles/z-bolt/images").iterdir():
+            if not (images / source.name).exists():
+                (images / source.name).symlink_to(source)
+        self.screen.gtk.themedir = str(images)
         self.screen.gtk.Dialog = Mock()
         self.screen.gtk.remove_dialog = Mock()
         self.addCleanup(self.screen.gtk._executor.shutdown)

@@ -7,24 +7,24 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 THEMES = {
     "Orange Twist": {
-        "bg": "#161A1E", "surface": "#252B32", "active": "#493322", "border": "#53606C",
-        "primary": "#FFAC62", "secondary": "#EFD59A", "radius": "8px", "edge": "4px",
-        "shadow": "none", "stroke": "2.8",
+        "bg": "#121416", "surface": "#222529", "active": "#303338", "border": "#3C4046",
+        "primary": "#F2B77C", "secondary": "#ECD4BC", "radius": "14px", "edge": "1px",
+        "shadow": "0 1px 2px rgba(0, 0, 0, 0.12)", "stroke": "2.2",
     },
     "Green Fusion": {
-        "bg": "#101714", "surface": "#202C25", "active": "#284332", "border": "#50655A",
-        "primary": "#80E5A0", "secondary": "#A6D9E8", "radius": "14px", "edge": "2px",
-        "shadow": "none", "stroke": "2.6",
+        "bg": "#111614", "surface": "#212825", "active": "#303A34", "border": "#3D4942",
+        "primary": "#A6D8B7", "secondary": "#CADDD1", "radius": "14px", "edge": "1px",
+        "shadow": "0 1px 2px rgba(0, 0, 0, 0.12)", "stroke": "2.2",
     },
     "Creative Mix": {
-        "bg": "#111820", "surface": "#22303E", "active": "#243F57", "border": "#526A80",
-        "primary": "#87CBFF", "secondary": "#C2BAFF", "radius": "10px", "edge": "3px",
-        "shadow": "none", "stroke": "2.6",
+        "bg": "#12161C", "surface": "#222933", "active": "#303A47", "border": "#414B59",
+        "primary": "#A9C7EA", "secondary": "#D0CBE6", "radius": "14px", "edge": "1px",
+        "shadow": "0 1px 2px rgba(0, 0, 0, 0.12)", "stroke": "2.2",
     },
     "Digital Spell": {
-        "bg": "#070F19", "surface": "#142431", "active": "#173E4B", "border": "#476F80",
-        "primary": "#70F0EF", "secondary": "#CFB5FF", "radius": "3px", "edge": "2px",
-        "shadow": "inset 0 0 0 1px alpha(@primary, 0.18)", "stroke": "2.4",
+        "bg": "#101216", "surface": "#1E2229", "active": "#2C323D", "border": "#3B424E",
+        "primary": "#DCE6F5", "secondary": "#B7CBEC", "radius": "14px", "edge": "1px",
+        "shadow": "0 1px 2px rgba(0, 0, 0, 0.12)", "stroke": "2.2",
     },
 }
 COLORS = {
@@ -33,17 +33,17 @@ COLORS = {
 }
 
 CSS = """
-* { color: @text; font-family: "DejaVu Sans"; text-shadow: none; }
+* { color: @text; font-family: "NanumSquare", "DejaVu Sans"; text-shadow: none; }
 window, junction, list, list row, treeview.view, scrolledwindow, viewport,
 textview, textview text, .content, .system-program-grid { background-color: @bg; }
 label { color: @text; }
-.title_bar { background-color: @surface; border-bottom: 2px solid @primary; }
-.title_bar label { font-weight: 600; }
-.action_bar { background-color: @surface; border-right: 1px solid @border; }
+.title_bar { background-color: @bg; border-bottom: 1px solid alpha(@border, 0.35); }
+.title_bar label { font-weight: 400; }
+.action_bar { background-color: @bg; border-right: 0; }
 button, button.color1, button.color2, button.color3, button.color4 {
     background-image: none;
     background-color: @surface;
-    border: 1px solid @border;
+    border: 1px solid transparent;
     border-radius: RADIUS;
     min-height: 44px;
     min-width: 44px;
@@ -51,22 +51,22 @@ button, button.color1, button.color2, button.color3, button.color4 {
     padding: 6px 8px;
     box-shadow: SHADOW;
 }
-button.color1 { border-bottom: EDGE solid @color1; }
-button.color2 { border-bottom: EDGE solid @color2; }
-button.color3 { border-bottom: EDGE solid @color3; }
-button.color4 { border-bottom: EDGE solid @color4; }
 button:hover, button:focus, button.color1:focus, button.color2:focus,
 button.color3:focus, button.color4:focus { border-color: @primary; background-color: @active; }
 button:active, button:checked, button.active, .button_active,
 .horizontal_togglebuttons_active { background-color: @active; border-color: @primary; }
 button:disabled, button.color1:disabled, button.color2:disabled,
 button.color3:disabled, button.color4:disabled {
-    background-color: @bg; border: 1px solid @border; opacity: 0.65; box-shadow: none;
+    background-color: @bg; border: 1px solid transparent; opacity: 0.65; box-shadow: none;
 }
 button:disabled label, button.color1:disabled label, button.color2:disabled label,
 button.color3:disabled label, button.color4:disabled label { color: @muted; }
 button.status, button.file-list, .printing-info button { background-color: @surface; }
-.action_bar button { padding: 4px; }
+.action_bar button { padding: 4px; background-color: transparent; box-shadow: none; }
+.action_bar button:hover, .action_bar button:focus { background-color: @surface; border-color: transparent; }
+.action_bar button:active { background-color: @active; }
+.action_bar button.simple-mode-toggle { background-color: @surface; }
+.action_bar button.simple-mode-toggle:active { background-color: @active; }
 button.update { background-color: @success-bg; border-color: @success; }
 button.update label { color: @success; }
 button.invalid { background-color: @error-bg; border-color: @error; }
@@ -89,7 +89,7 @@ menu, menuitem, popover {
 menuitem:hover { background-color: @active; }
 popover button, .dialog button { min-height: 44px; padding: 6px 12px; }
 .dialog {
-    background-color: @surface; border: 2px solid @primary;
+    background-color: @surface; border: 1px solid @border;
     border-radius: RADIUS; padding: 8px 12px; margin: 8px;
 }
 switch, treeview.view check {
@@ -111,9 +111,10 @@ separator { background-color: @border; }
 .horizontal_togglebuttons_active label { color: @primary; }
 .keyboard_pad, .numpad_key, .numpad_button { background-color: @surface; border-color: @border; }
 .keyboard_pad { min-height: 36px; padding: 2px; margin: 2px; }
-textview, textview text, .printing-progress-text, .printing-info-secondary, .time {
+textview, textview text {
     font-family: "DejaVu Sans Mono";
 }
+.printing-progress-text, .printing-info-secondary, .time { font-family: "NanumSquare", "DejaVu Sans"; }
 .print-info, .printing-status, textview .time { color: @muted; }
 .printing-status { font-style: normal; }
 .printing-progress-text { color: @primary; font-weight: 600; }
@@ -135,17 +136,18 @@ textview, textview text, .printing-progress-text, .printing-info-secondary, .tim
 .message button { background-color: @surface; border-color: @error; padding: 8px 12px; }
 .message button label { color: @text; }
 .simple-ui .simple-muted { color: @muted; }
-.simple-ui button.simple-primary { background-color: @active; border-color: @primary; }
-.simple-ui button.simple-primary label { color: @primary; }
-.simple-ui button.simple-primary .simple-muted { color: @muted; }
-.simple-ui .simple-progress-number { color: @primary; }
+.simple-ui button.simple-primary { background-color: @primary; border-color: transparent; }
+.simple-ui button.simple-primary label { color: @bg; }
+.simple-ui button.simple-primary .simple-muted { color: @bg; }
+.simple-ui .simple-progress-number { color: @text; }
 .simple-ui .simple-alert { background-color: @warning-bg; color: @warning; border-radius: RADIUS; }
 .simple-ui button.simple-card { background-color: @surface; }
-.simple-ui button.simple-secondary { background-color: @bg; }
+.simple-ui button.simple-secondary { background-color: @surface; box-shadow: none; }
 .simple-ui button.simple-secondary:hover, .simple-ui button.simple-secondary:focus,
 .simple-ui button.simple-secondary:active { background-color: @active; border-color: @primary; }
-.simple-ui button.simple-primary:active { background-color: @surface; }
+.simple-ui button.simple-primary:active { background-color: @primary; opacity: 0.9; }
 .simple-ui button.simple-danger label { color: @error; }
+.dialog button.dialog-info { border-color: @primary; }
 .simple-ui .simple-ok { background-color: @success-bg; border-radius: RADIUS; }
 .simple-ui .simple-ok label { color: @success; }
 .simple-ui .simple-warning { background-color: @warning-bg; border-radius: RADIUS; }
@@ -157,7 +159,7 @@ textview, textview text, .printing-progress-text, .printing-info-secondary, .tim
 GLYPHS = {
     "home": '<path d="M10 29 32 10 54 29M17 25v29h30V25M27 54V36h10v18"/>',
     "back": '<path d="m29 14-18 18 18 18M12 32h42"/>',
-    "printer": '<rect x="10" y="10" width="44" height="44" rx="5"/><path d="M16 20h32M32 20v13m-6 0h12l-6 8ZM17 47h30"/>',
+    "printer": '<path d="M14 54V10h36v44M14 20h36M32 20v12M27 32h10v8H27ZM32 40v5M20 50h24"/>',
     "extruder": '<path d="M18 9h28v24H18ZM23 33v8h18v-8M26 41l6 12 6-12M24 16h16M24 24h16"/>',
     "bed": '<path d="m10 36 22-10 22 10-22 11ZM10 43l22 10 22-10M22 10c-6 6 6 6 0 12M32 6c-6 6 6 6 0 12M42 10c-6 6 6 6 0 12"/>',
     "bed-mesh": '<path d="m8 32 24-18 24 18-24 18ZM16 26l24 18M24 20l24 18M16 38l24-18M24 44l24-18"/>',
@@ -198,16 +200,14 @@ def contrast(foreground, background):
 
 
 def svg(glyph, theme, number=None):
-    frame = ""
-    if theme["radius"] == "3px":
-        frame = '<path d="M4 14V4h10M50 4h10v10M60 50v10H50M14 60H4V50" opacity=".35"/>'
+    ink = theme.get("icon", COLORS["text"])
     number_label = ""
     if number is not None:
-        number_label = f'<text x="51" y="58" font-size="16" font-family="DejaVu Sans" fill="{theme["primary"]}" stroke="none">{number}</text>'
+        number_label = f'<text x="51" y="58" font-size="16" font-family="DejaVu Sans" fill="{ink}" stroke="none">{number}</text>'
     return (
         '<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">'
-        f'<g fill="none" stroke="{theme["primary"]}" stroke-width="{theme["stroke"]}" '
-        f'stroke-linecap="round" stroke-linejoin="round">{frame}{glyph}{number_label}</g></svg>\n'
+        f'<g fill="none" stroke="{ink}" stroke-width="{theme["stroke"]}" '
+        f'stroke-linecap="round" stroke-linejoin="round">{glyph}{number_label}</g></svg>\n'
     )
 
 
@@ -218,6 +218,8 @@ def generate(output):
             for foreground in ("text", "muted"):
                 if contrast(COLORS[foreground], theme[background]) < 4.5:
                     raise ValueError(f"{name}: {foreground} on {background} fails contrast")
+        if contrast(theme["bg"], theme["primary"]) < 4.5:
+            raise ValueError(f"{name}: primary action text fails contrast")
         folder = output / name
         images = folder / "images"
         images.mkdir(parents=True, exist_ok=True)
@@ -243,8 +245,11 @@ def generate(output):
         (folder / "style.conf").write_text(json.dumps(options, indent=2) + "\n", encoding="utf-8", newline="\n")
         for icon, glyph in GLYPHS.items():
             semantic = {"warning": "warning", "cancel": "error", "shutdown": "error", "complete": "success"}
-            icon_theme = {**theme, "primary": COLORS[semantic[icon]]} if icon in semantic else theme
+            icon_theme = {**theme, "icon": COLORS[semantic[icon]]} if icon in semantic else theme
             (images / f"{icon}.svg").write_text(svg(glyph, icon_theme), encoding="utf-8", newline="\n")
+        for icon in ("printer", "spool"):
+            (images / f"{icon}-action.svg").write_text(
+                svg(GLYPHS[icon], {**theme, "icon": theme["bg"]}), encoding="utf-8", newline="\n")
         for icon, original in ALIASES.items():
             (images / f"{icon}.svg").write_text(svg(GLYPHS[original], theme), encoding="utf-8", newline="\n")
         for number in range(12):

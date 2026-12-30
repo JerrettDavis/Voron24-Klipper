@@ -13,7 +13,7 @@ class Panel(SimplePanel):
         tasks = Gtk.Box(spacing=8, homogeneous=True)
         self.print_button = self.button("Print", "Browse uploaded files",
                                        lambda button: self.open_panel("gcodes", "Print"), "simple-primary",
-                                       icon="printer", icon_size=64)
+                                       icon="printer", icon_size=48)
         tasks.pack_start(self.print_button, True, True, 0)
         tasks.pack_start(self.filament_button(), True, True, 0)
         self.body.pack_start(tasks, True, True, 0)
