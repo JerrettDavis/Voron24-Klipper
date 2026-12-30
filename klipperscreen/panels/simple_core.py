@@ -74,8 +74,16 @@ class SimplePanel(ScreenPanel):
         self.filament_heading = self.label("Filament", "simple-button-title")
         self.filament_name = self.label("Reading selected lane", wrap=True)
         self.filament_details = self.label("", "simple-muted")
-        for label in (self.filament_heading, self.filament_name, self.filament_details):
-            box.pack_start(label, False, False, 0)
+        self.filament_color = None
+        self.filament_swatch = Gtk.DrawingArea(valign=Gtk.Align.CENTER)
+        self.filament_swatch.set_size_request(22, 22)
+        self.filament_swatch.connect("draw", self.draw_swatch)
+        name_row = Gtk.Box(spacing=8)
+        name_row.pack_start(self.filament_swatch, False, False, 0)
+        name_row.pack_start(self.filament_name, True, True, 0)
+        box.pack_start(self.filament_heading, False, False, 0)
+        box.pack_start(name_row, False, False, 0)
+        box.pack_start(self.filament_details, False, False, 0)
         if compact:
             self.filament_heading.set_no_show_all(True)
             self.filament_heading.hide()
@@ -83,6 +91,16 @@ class SimplePanel(ScreenPanel):
         button.add(box)
         button.connect("clicked", lambda button: self.open_panel(destination, "Filament"))
         return button
+
+    def draw_swatch(self, widget, context):
+        context.rectangle(2, 2, 18, 18)
+        if self.filament_color:
+            context.set_source_rgb(*(int(self.filament_color[index:index + 2], 16) / 255 for index in (0, 2, 4)))
+            context.fill_preserve()
+        border = widget.get_style_context().get_color(Gtk.StateFlags.NORMAL)
+        context.set_source_rgba(border.red, border.green, border.blue, border.alpha)
+        context.set_line_width(1.5)
+        context.stroke()
 
     def status(self):
         status = dict(self._printer.data)
@@ -155,8 +173,9 @@ class SimplePanel(ScreenPanel):
             filament = selected_filament(status.get("mmu") or {})
             self.text(self.filament_heading, "Filament" if filament["gate"] is None
                       else f"Filament / {lane_name(filament['gate'])}")
+            self.text(self.filament_name, filament["name"])
             self.text(self.filament_details, filament["details"])
-            text = GLib.markup_escape_text(filament["name"])
-            markup = f'<span foreground="#{filament["color"]}">{text}</span>' if filament["color"] else text
-            if self.filament_name.get_label() != markup:
-                self.filament_name.set_markup(markup)
+            if self.filament_color != filament["color"]:
+                self.filament_color = filament["color"]
+                self.filament_swatch.queue_draw()
+            self.filament_swatch.set_tooltip_text(f'#{filament["color"]}' if filament["color"] else "Colour unknown")

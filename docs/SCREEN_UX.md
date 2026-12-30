@@ -17,6 +17,7 @@ settings workflows, with progressive disclosure instead of graphs, tuning contro
   Pause/resume use native Moonraker print methods; cancel requires confirmation. Errors are visible, not treated as success.
   Attention states prioritize the reason and recovery actions over the thumbnail, filename and secondary layer information.
 - Filament shows the selected physical lane and its actual Happy Hare gate-map/Spoolman material and colour.
+  Actual colours use a bordered swatch; names stay readable even for black or dark filaments.
   Blank `active_filament` data never substitutes Generic PLA. Existing BoxTurtle load/unload and Spoolman assignment
   panels remain the source of truth. Movement controls are disabled during prints.
 - Prepare offers confirmed ABS bed warming (100 C, matching the checked-in ABS profile), homing and heater shutdown.

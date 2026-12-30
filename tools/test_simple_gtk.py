@@ -182,6 +182,16 @@ class NativeGtkTests(unittest.TestCase):
         self.screen._config.save_user_config_options.assert_called_once()
         self.screen.change_theme.assert_called_once_with("Green Fusion")
 
+    def test_black_filament_keeps_its_name_readable(self):
+        panel = self.panel("simple_home")
+        panel.extra["mmu"]["gate_color"] = ["000000"]
+        panel.render()
+        self.render(panel, "black_filament")
+        self.assertEqual(panel.filament_color, "000000")
+        foreground = panel.filament_name.get_style_context().get_color(self.Gtk.StateFlags.NORMAL)
+        self.assertGreater(min(foreground.red, foreground.green, foreground.blue), 0.5)
+        self.assertIn("Polymaker", panel.filament_name.get_text())
+
 
 if __name__ == "__main__":
     unittest.main()
