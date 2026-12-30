@@ -75,7 +75,7 @@ class Controller:
         self.mode = mode
         self.onboarded = onboarded
         if hasattr(self, "button"):
-            self.button.set_label("Advanced" if mode == "simple" else "Simple\nmode")
+            self.button.set_label("Advanced" if mode == "simple" else "Simple")
         if root == "job_status":
             self.screen.show_panel(root, remove_all=True)
         else:
@@ -99,6 +99,10 @@ def init(screen):
     screen.state_paused = controller.paused
     original_titlebar = screen.set_titlebar_items
     original_bar = screen.base_panel.update_action_bar
+    packing = {child: screen.base_panel.action_bar.query_child_packing(child)
+               for child in screen.base_panel.action_bar.get_children()}
+    for name in ("back", "home"):
+        screen.base_panel.control[name].set_no_show_all(True)
 
     def titlebar(panel):
         original_titlebar(panel)
@@ -107,11 +111,21 @@ def init(screen):
 
     def action_bar():
         original_bar()
+        for child, original in packing.items():
+            if controller.mode == "simple":
+                position = (Gtk.PackType.END if child in (screen.base_panel.control["estop"],
+                                                          screen.base_panel.control["shutdown"])
+                            else Gtk.PackType.START)
+                screen.base_panel.action_bar.set_child_packing(child, False, True, original[2], position)
+            else:
+                screen.base_panel.action_bar.set_child_packing(child, *original)
+        for name in ("back", "home"):
+            screen.base_panel.control[name].set_visible(controller.mode == "advanced" or len(screen._cur_panels) > 1)
         controller.button.set_sensitive(bool(screen.state.initialized))
 
     screen.set_titlebar_items = titlebar
     screen.base_panel.update_action_bar = action_bar
-    controller.button = Gtk.Button(label="Advanced" if controller.mode == "simple" else "Simple\nmode")
+    controller.button = Gtk.Button(label="Advanced" if controller.mode == "simple" else "Simple")
     controller.button.get_style_context().add_class("simple-mode-toggle")
     controller.button.set_tooltip_text("Switch touchscreen mode without changing the print")
     controller.button.connect("clicked", lambda button: controller.set_mode(

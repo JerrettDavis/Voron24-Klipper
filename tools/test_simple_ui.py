@@ -8,7 +8,7 @@ from unittest.mock import Mock, patch
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "klipperscreen"))
 from addons.simple_ui import Controller
-from panels.simple_state import attention, can_prepare, phase, progress, remaining, selected_filament
+from panels.simple_state import attention, can_prepare, completion_hint, phase, progress, remaining, selected_filament
 
 
 class SimpleStateTests(unittest.TestCase):
@@ -22,7 +22,20 @@ class SimpleStateTests(unittest.TestCase):
         self.assertIn("Spool 84", selected["details"])
         self.assertIn("ABS", selected["details"])
         mmu["filament"] = "Unloaded"
-        self.assertIn("Not loaded", selected_filament(mmu)["details"])
+        self.assertEqual(selected_filament(mmu)["nozzle"], "Nozzle empty")
+
+    def test_auto_load_requires_an_assigned_available_lane(self):
+        mmu = {"gate": 0, "gate_spool_id": [84], "gate_status": [2], "filament": "Unloaded"}
+        self.assertTrue(selected_filament(mmu)["auto_load"])
+        for change in ({"gate_status": [0]}, {"gate_status": []}, {"gate_spool_id": [-1]}, {"filament": None}):
+            with self.subTest(change=change):
+                self.assertFalse(selected_filament({**mmu, **change})["auto_load"])
+        self.assertEqual(selected_filament({**mmu, "filament": None})["nozzle"], "Nozzle state unknown")
+
+    def test_completion_never_claims_an_unknown_or_heated_bed_is_safe(self):
+        self.assertIn("unknown", completion_hint({}))
+        self.assertIn("still heating", completion_hint({"heater_bed": {"temperature": 100, "target": 100}}))
+        self.assertIn("cool", completion_hint({"heater_bed": {"temperature": 46, "target": 0}}))
 
     def test_unknown_filament_is_not_invented(self):
         for gate in (-1, None, "0", True, 12):

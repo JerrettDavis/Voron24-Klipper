@@ -45,7 +45,8 @@ def selected_filament(mmu):
     count = mmu.get("num_gates", 12)
     if (not isinstance(count, int) or not isinstance(gate, int) or isinstance(gate, bool)
             or not 0 <= gate < count):
-        return {"gate": None, "name": "No lane selected", "details": "Choose a lane in Filament", "color": None}
+        return {"gate": None, "name": "No lane selected", "details": "Choose a lane in Filament",
+                "color": None, "nozzle": "Nozzle state unknown", "auto_load": False}
 
     def at(field, default=""):
         values = mmu.get(field) or []
@@ -59,12 +60,21 @@ def selected_filament(mmu):
     details.append(f"Spool {spool}" if assigned else "No spool assigned")
     if at("gate_status", -1) == 0:
         details.append("Lane empty")
-    elif mmu.get("filament") == "Loaded":
-        details.append("Loaded")
-    elif mmu.get("filament") == "Unloaded":
-        details.append("Not loaded")
+    nozzle = {"Loaded": "Nozzle loaded", "Unloaded": "Nozzle empty"}.get(
+        mmu.get("filament"), "Nozzle state unknown")
     return {"gate": gate, "name": name or ("Assigned filament" if assigned else "No spool assigned"),
-            "details": " / ".join(details), "color": color if re.fullmatch("[0-9a-fA-F]{6}", color) else None}
+            "details": " / ".join(details), "color": color if re.fullmatch("[0-9a-fA-F]{6}", color) else None,
+            "nozzle": nozzle, "auto_load": assigned and at("gate_status", -1) in (1, 2)
+            and mmu.get("filament") == "Unloaded"}
+
+
+def completion_hint(status):
+    bed = status.get("heater_bed") or {}
+    if number(bed.get("temperature")) is None:
+        return "Bed temperature unknown. Check before removing parts."
+    if (number(bed.get("target")) or 0) > 0:
+        return "Bed still heating. Turn heaters off before removing parts."
+    return "Let the bed cool before removing parts."
 
 
 def progress(status):

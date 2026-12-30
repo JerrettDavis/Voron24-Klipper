@@ -41,14 +41,20 @@ class SimplePanel(ScreenPanel):
         if label.get_text() != value:
             label.set_text(value)
 
-    def button(self, title, subtitle, callback, style="simple-card"):
+    def button(self, title, subtitle, callback, style="simple-card", icon=None, icon_size=40):
         button = Gtk.Button(hexpand=True)
         button.get_style_context().add_class(style)
         box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4, valign=Gtk.Align.CENTER)
         box.pack_start(self.label(title, "simple-button-title"), False, False, 0)
         if subtitle:
             box.pack_start(self.label(subtitle, "simple-muted", True), False, False, 0)
-        button.add(box)
+        if icon:
+            row = Gtk.Box(spacing=12, valign=Gtk.Align.CENTER)
+            row.pack_start(self._gtk.Image(icon, width=icon_size, height=icon_size), False, False, 0)
+            row.pack_start(box, True, True, 0)
+            button.add(row)
+        else:
+            button.add(box)
         button.connect("clicked", callback)
         return button
 
@@ -74,6 +80,8 @@ class SimplePanel(ScreenPanel):
         self.filament_heading = self.label("Filament", "simple-button-title")
         self.filament_name = self.label("Reading selected lane", wrap=True)
         self.filament_details = self.label("", "simple-muted")
+        self.filament_nozzle = self.label("", "simple-muted", wrap=not compact)
+        self.filament_compact = compact
         self.filament_color = None
         self.filament_swatch = Gtk.DrawingArea(valign=Gtk.Align.CENTER)
         self.filament_swatch.set_size_request(22, 22)
@@ -81,13 +89,22 @@ class SimplePanel(ScreenPanel):
         name_row = Gtk.Box(spacing=8)
         name_row.pack_start(self.filament_swatch, False, False, 0)
         name_row.pack_start(self.filament_name, True, True, 0)
-        box.pack_start(self.filament_heading, False, False, 0)
+        heading = Gtk.Box(spacing=8)
+        heading.pack_start(self._gtk.Image("spool", width=28, height=28), False, False, 0)
+        heading.pack_start(self.filament_heading, True, True, 0)
+        box.pack_start(heading, False, False, 0)
         box.pack_start(name_row, False, False, 0)
-        box.pack_start(self.filament_details, False, False, 0)
         if compact:
-            self.filament_heading.set_no_show_all(True)
-            self.filament_heading.hide()
+            heading.set_no_show_all(True)
+            heading.hide()
             self.filament_name.set_line_wrap(False)
+            details = Gtk.Box(spacing=12, homogeneous=True)
+            details.pack_start(self.filament_details, True, True, 0)
+            details.pack_start(self.filament_nozzle, True, True, 0)
+            box.pack_start(details, False, False, 0)
+        else:
+            box.pack_start(self.filament_details, False, False, 0)
+            box.pack_start(self.filament_nozzle, False, False, 0)
         button.add(box)
         button.connect("clicked", lambda button: self.open_panel(destination, "Filament"))
         return button
@@ -175,6 +192,10 @@ class SimplePanel(ScreenPanel):
                       else f"Filament / {lane_name(filament['gate'])}")
             self.text(self.filament_name, filament["name"])
             self.text(self.filament_details, filament["details"])
+            nozzle = filament["nozzle"]
+            if filament["auto_load"] and not self.filament_compact:
+                nozzle += " / Loads at print start"
+            self.text(self.filament_nozzle, nozzle)
             if self.filament_color != filament["color"]:
                 self.filament_color = filament["color"]
                 self.filament_swatch.queue_draw()

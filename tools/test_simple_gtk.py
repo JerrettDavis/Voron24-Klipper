@@ -4,8 +4,9 @@ from importlib import import_module
 import os
 from pathlib import Path
 import sys
+import tempfile
 import unittest
-from unittest.mock import Mock
+from unittest.mock import Mock, patch
 
 ROOT = Path(__file__).resolve().parents[1]
 STATUS = {
@@ -15,7 +16,8 @@ STATUS = {
     "heater_bed": {"temperature": 100, "target": 100}, "temperature_sensor chamber": {"temperature": 40},
     "virtual_sdcard": {"progress": 0.42}, "mmu": {"gate": 0, "gate_spool_id": [84],
         "gate_material": ["ABS"], "gate_filament_name": ["PolyLite ABS Teal"], "gate_vendor": ["Polymaker"],
-        "gate_color": ["01acba"], "filament": "Loaded"}, "printer_guard": {"issues": []},
+        "gate_color": ["01acba"], "gate_status": [2], "filament": "Loaded",
+        "action": "Idle", "operation": ""}, "printer_guard": {"issues": []},
 }
 
 
@@ -27,7 +29,9 @@ class NativeGtkTests(unittest.TestCase):
         cls.ks = Path.home() / "KlipperScreen"
         sys.path.append(str(cls.ks))
         import panels
-        panels.__path__ = [str(ROOT / "klipperscreen/panels"), *panels.__path__]
+        panels.__path__ = [str(ROOT / "klipperscreen/panels"), str(cls.ks / "panels"), *panels.__path__]
+        import addons
+        addons.__path__ = [str(ROOT / "klipperscreen/addons"), str(cls.ks / "addons"), *addons.__path__]
         import gi
         gi.require_version("Gtk", "3.0")
         gi.require_version("Gdk", "3.0")
@@ -51,12 +55,20 @@ class NativeGtkTests(unittest.TestCase):
         from ks_includes.config import KlipperScreenConfig
         from ks_includes.KlippyGtk import KlippyGtk
         self.screen = Mock()
+        self.directory = tempfile.TemporaryDirectory()
+        self.addCleanup(self.directory.cleanup)
         self.screen.width, self.screen.height = 800, 480
         self.screen.vertical_mode = False
         self.screen.theme = "Digital Spell"
         self.screen._config = KlipperScreenConfig(str(ROOT / "KlipperScreen.conf"), self.screen)
         self.screen.printer.data = copy.deepcopy(STATUS)
         self.screen.printer.spoolman = True
+        self.screen.printer.active_spool = None
+        self.screen.printer.get_stat.return_value = {}
+        self.screen.printer.get_printer_status_data.return_value = {}
+        self.screen.state.initialized = True
+        self.screen.state.connected = True
+        self.screen.state.printer_name = "Voron24"
         self.screen.files.get_file_info.return_value = {"estimated_time": 3600}
         self.screen.files.has_thumbnail.return_value = False
         self.screen._ws.send_method.return_value = True
@@ -71,21 +83,24 @@ class NativeGtkTests(unittest.TestCase):
         panel.render()
         return panel
 
-    def render(self, panel, name):
+    def render(self, panel, name, verify=None):
         Gtk = self.Gtk
         window = Gtk.OffscreenWindow()
+        self.addCleanup(window.destroy)
         window.set_size_request(800, 480)
-        shell = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
-        title = Gtk.Label(label="Voron24 / Simple mode")
-        title.set_size_request(-1, int(self.screen.gtk.titlebar_height))
-        shell.pack_start(title, False, False, 0)
-        row = Gtk.Box()
-        bar = Gtk.Label(label="Back\n\nHome\n\nAdvanced\n\nAlerts")
-        bar.set_size_request(self.screen.gtk.action_bar_width, -1)
-        row.pack_start(bar, False, False, 0)
-        row.pack_start(panel.content, True, True, 0)
-        shell.pack_start(row, True, True, 0)
-        window.add(shell)
+        from panels.base_panel import BasePanel
+        from addons.simple_ui import init
+        self.screen._cur_panels = (["job_status"] if name.startswith("simple_job") else
+                                   ["main_menu"] if name.startswith("simple_home") or
+                                   name in {"simple_welcome", "black_filament"} else
+                                   ["main_menu", name])
+        state = self.screen.printer.data["print_stats"]["state"]
+        self.screen.printer.state = state if state in {"printing", "paused"} else "ready"
+        self.screen.base_panel = BasePanel(self.screen)
+        with patch("addons.simple_ui.Path.home", return_value=Path(self.directory.name)):
+            init(self.screen)
+        self.screen.base_panel.add_content(panel)
+        window.add(self.screen.base_panel.main_grid)
         window.show_all()
         panel.render()
         while Gtk.events_pending():
@@ -96,23 +111,26 @@ class NativeGtkTests(unittest.TestCase):
         self.assertLessEqual(minimum, self.screen.gtk.content_height, name)
         def check_controls(widget):
             if isinstance(widget, Gtk.Button) and widget.get_mapped():
-                self.assertGreaterEqual(widget.get_allocated_width(), 44, name)
-                self.assertGreaterEqual(widget.get_allocated_height(), 44, name)
+                self.assertGreaterEqual(widget.get_allocated_width(), 48, name)
+                self.assertGreaterEqual(widget.get_allocated_height(), 48, name)
             if isinstance(widget, Gtk.Container):
                 for child in widget.get_children():
                     check_controls(child)
         check_controls(panel.body)
+        check_controls(self.screen.base_panel.action_bar)
         out = os.environ.get("SIMPLE_UI_PREVIEWS")
         if out:
             Path(out).mkdir(parents=True, exist_ok=True)
             pixbuf.savev(str(Path(out) / f"{name}.png"), "png", [], [])
+        if verify:
+            verify(self.screen.base_panel)
         window.destroy()
 
     def test_actual_panels_fit_native_touchscreen(self):
         for name in ("simple_welcome", "simple_home", "simple_prepare", "simple_filament", "simple_settings"):
             with self.subTest(panel=name):
                 self.render(self.panel(name), name)
-        for state in ("printing", "paused", "complete"):
+        for state in ("printing", "paused", "complete", "cancelled", "error"):
             with self.subTest(state=state):
                 self.screen.printer.data["print_stats"]["state"] = state
                 if state == "paused":
@@ -122,14 +140,71 @@ class NativeGtkTests(unittest.TestCase):
                 self.render(panel, f"simple_job_{state}")
                 if state == "complete":
                     self.assertFalse(panel.cancel.get_visible())
+        self.screen.printer.data["print_stats"].update(state="printing", info={"current_layer": 0, "total_layer": 65})
+        self.screen.printer.data["display_status"] = {
+            "message": "Heatsoak / Waiting for the chamber to reach 40 C before calibration and filament loading."}
+        panel = self.panel("simple_job")
+        def verify_preparation(base):
+            self.assertFalse(panel.percent.get_visible())
+            self.assertFalse(panel.layer.get_visible())
+        self.render(panel, "simple_job_heatsoak", verify_preparation)
 
     def test_home_opens_native_file_browser(self):
         self.screen.printer.data["print_stats"]["state"] = "complete"
         panel = self.panel("simple_home")
-        self.assertEqual(panel.heading.get_text(), "Ready to print")
+        self.assertEqual(panel.heading.get_text(), "Printer ready")
         panel.print_button.clicked()
         self.screen.show_panel.assert_called_once_with("gcodes", title="Print")
         self.screen._ws.send_method.assert_not_called()
+
+    def test_empty_nozzle_is_explained_without_blocking_native_file_selection(self):
+        panel = self.panel("simple_home")
+        panel.extra["mmu"]["filament"] = "Unloaded"
+        panel.render()
+        self.assertEqual(panel.filament_nozzle.get_text(), "Nozzle empty / Loads at print start")
+        self.assertNotIn("Not loaded", panel.filament_details.get_text())
+        self.assertTrue(panel.print_button.get_sensitive())
+
+    def test_manual_filament_movement_is_disabled_during_an_operation(self):
+        panel = self.panel("simple_filament")
+        panel.extra["mmu"]["operation"] = "loading"
+        panel.render()
+        self.assertFalse(panel.load.get_sensitive())
+        self.assertFalse(panel.unload.get_sensitive())
+        self.screen._ws.send_method.assert_not_called()
+
+    def test_completed_next_print_uses_native_browser_and_rechecks_state(self):
+        self.screen.printer.data["print_stats"]["state"] = "complete"
+        panel = self.panel("simple_job")
+        self.assertTrue(panel.next_print.get_visible())
+        panel.choose_next(None)
+        self.screen.show_panel.assert_called_once_with("gcodes", title="Print")
+        self.screen.show_panel.reset_mock()
+        self.screen.printer.data["print_stats"]["state"] = "printing"
+        panel.choose_next(None)
+        self.screen.show_panel.assert_not_called()
+        self.screen._ws.send_method.assert_not_called()
+
+    def test_failed_print_routes_to_advanced_recovery_without_commands(self):
+        self.screen.printer.data["print_stats"]["state"] = "error"
+        panel = self.panel("simple_job")
+        panel.primary_action(None)
+        self.screen.simple_ui.set_mode.assert_called_once_with("advanced")
+        self.screen.state_ready.assert_not_called()
+        self.screen._ws.send_method.assert_not_called()
+
+    def test_simple_rail_hides_unavailable_navigation_and_restores_native_packing(self):
+        panel = self.panel("simple_home")
+        def verify(base):
+            self.assertFalse(base.control["back"].get_visible())
+            self.assertFalse(base.control["home"].get_visible())
+            self.assertEqual(base.action_bar.query_child_packing(base.control["shutdown"])[3], self.Gtk.PackType.END)
+            self.screen.simple_ui.mode = "advanced"
+            base.update_action_bar()
+            self.assertTrue(base.control["back"].get_visible())
+            self.assertTrue(base.control["home"].get_visible())
+            self.assertEqual(base.action_bar.query_child_packing(base.control["shutdown"])[3], self.Gtk.PackType.START)
+        self.render(panel, "simple_home_navigation", verify)
 
     def test_prepare_rechecks_state_after_confirmation(self):
         panel = self.panel("simple_prepare")

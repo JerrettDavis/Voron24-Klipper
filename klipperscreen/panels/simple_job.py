@@ -4,7 +4,7 @@ import time
 from gi.repository import Gtk
 
 from panels.simple_core import SimplePanel
-from panels.simple_state import ACTIVE, TERMINAL, phase, progress, remaining
+from panels.simple_state import ACTIVE, TERMINAL, can_prepare, completion_hint, phase, progress, remaining
 
 
 class Panel(SimplePanel):
@@ -20,14 +20,15 @@ class Panel(SimplePanel):
         self.file_label.set_no_show_all(True)
         self.body.pack_start(self.file_label, False, False, 0)
         hero = Gtk.Box(spacing=16)
-        self.image = self._gtk.Image("file", width=88, height=88)
+        self.image = self._gtk.Image("file", width=96, height=96)
         self.image.set_no_show_all(True)
         self.placeholder = self.image.get_pixbuf()
-        self.image.set_size_request(140, 88)
+        self.image.set_size_request(160, 96)
         hero.pack_start(self.image, False, False, 0)
-        info = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8, valign=Gtk.Align.CENTER)
+        info = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4, valign=Gtk.Align.CENTER)
         self.percent = self.label("--", "simple-progress-number")
-        self.eta = self.label("", "simple-button-title")
+        self.percent.set_no_show_all(True)
+        self.eta = self.label("", "simple-button-title", wrap=True)
         self.layer = self.label("", "simple-muted")
         self.layer.set_no_show_all(True)
         for label in (self.percent, self.eta, self.layer):
@@ -48,15 +49,26 @@ class Panel(SimplePanel):
         self.cancel.connect("clicked", self.cancel_action)
         actions.pack_start(self.primary, True, True, 0)
         actions.pack_start(self.cancel, True, True, 0)
+        self.next_print = Gtk.Button(label="Choose another print", hexpand=True)
+        self.next_print.set_no_show_all(True)
+        self.next_print.get_style_context().add_class("simple-secondary")
+        self.next_print.connect("clicked", self.choose_next)
+        actions.pack_start(self.next_print, True, True, 0)
         self.body.pack_start(actions, False, False, 0)
 
     def primary_action(self, widget):
         state = self.status().get("print_stats", {}).get("state")
-        if state in TERMINAL:
+        if state == "error":
+            self._screen.simple_ui.set_mode("advanced")
+        elif state in TERMINAL:
             self._screen.state_ready(wait=False)
         elif state in ACTIVE and self.pending is None:
             self.send("printer.print.resume" if state == "paused" else "printer.print.pause",
                       "printing" if state == "paused" else "paused")
+
+    def choose_next(self, widget):
+        if can_prepare(self.status()):
+            self.open_panel("gcodes", "Print")
 
     def cancel_action(self, widget):
         if self.status().get("print_stats", {}).get("state") not in ACTIVE or self.pending is not None:
@@ -112,7 +124,7 @@ class Panel(SimplePanel):
             self.file_metadata = {}
             self.metadata_at = 0
             self.image.set_from_pixbuf(self.placeholder)
-            self.load_image_async(filename, 140, 88, callback=lambda pixbuf, name=filename: self.thumbnail(name, pixbuf))
+            self.load_image_async(filename, 160, 96, callback=lambda pixbuf, name=filename: self.thumbnail(name, pixbuf))
         value = progress(status)
         self.bar.set_fraction(value or 0)
         self.text(self.percent, "--" if value is None else f"{value * 100:.0f}%")
@@ -121,15 +133,23 @@ class Panel(SimplePanel):
             self.metadata_at = time.monotonic()
         metadata = self.file_metadata
         message = status.get("display_status", {}).get("message") or ""
-        self.text(self.eta, message if phase(status) in {"Heat soaking", "Preparing print"} and message != "T0"
+        self.text(self.eta, completion_hint(status) if state == "complete" else
+                  "Print stopped. Check the plate before starting again." if state == "cancelled" else
+                  "Use Advanced controls to inspect and recover." if state == "error" else
+                  message if phase(status) in {"Heat soaking", "Preparing print"} and message != "T0"
                   and message else remaining(status, metadata))
         info = stats.get("info") or {}
         self.text(self.layer, f"Layer {info['current_layer']} / {info['total_layer']}"
                   if info.get("current_layer") is not None and info.get("total_layer") else "")
-        self.primary.set_label("Resume" if state == "paused" else "Back home" if state in TERMINAL else "Pause")
+        self.primary.set_label("Resume" if state == "paused" else "Advanced recovery" if state == "error" else
+                               "Back home" if state in TERMINAL else "Pause")
         self.primary.set_sensitive(self.pending is None and state in ACTIVE | TERMINAL)
         self.cancel.set_sensitive(self.pending is None and state in ACTIVE)
         self.cancel.set_visible(state in ACTIVE)
+        self.next_print.set_visible(state in {"complete", "cancelled"})
+        self.next_print.set_sensitive(can_prepare(status))
         self.file_label.set_visible(not self.banner.get_visible())
-        self.layer.set_visible(not self.banner.get_visible())
+        preparing = phase(status) in {"Preparing print", "Heat soaking"}
+        self.percent.set_visible(not preparing)
+        self.layer.set_visible(not self.banner.get_visible() and not preparing)
         self.image.set_visible(not self.banner.get_visible())

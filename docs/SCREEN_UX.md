@@ -10,25 +10,49 @@ settings workflows, with progressive disclosure instead of graphs, tuning contro
   Spoolman connection indicators.
 - Home has four tasks: **Print**, **Filament**, **Prepare** and **Settings**. Only nozzle, bed and chamber temperatures
   are shown; auxiliary sensors, graphs and tuning values remain in advanced mode.
+  Print is the single dominant action; preparation is explicitly optional. Unavailable root back/home controls are
+  hidden in Simple mode, and the native shutdown/emergency-stop control stays at the bottom of the rail.
 - Print opens the existing native file browser and print confirmation. No second upload, slicing or print-start
   implementation is introduced. The existing START_PRINT/END_PRINT, heat soak and Happy Hare checks still own the job.
 - The print screen shows the model thumbnail, progress, an explicitly approximate remaining time, layer, selected
   filament and three temperatures. Preparing, heat soaking, paused, failed, cancelled and complete states are distinct.
   Pause/resume use native Moonraker print methods; cancel requires confirmation. Errors are visible, not treated as success.
   Attention states prioritize the reason and recovery actions over the thumbnail, filename and secondary layer information.
+  Completion gives bed-cooling guidance and a native **Choose another print** action; a failed print offers
+  **Advanced recovery**, without issuing a printer command. Unknown bed temperatures are never described as safe.
 - Filament shows the selected physical lane and its actual Happy Hare gate-map/Spoolman material and colour.
   Actual colours use a bordered swatch; names stay readable even for black or dark filaments.
   Blank `active_filament` data never substitutes Generic PLA. Existing BoxTurtle load/unload and Spoolman assignment
   panels remain the source of truth. Movement controls are disabled during prints.
+  Spool assignment and nozzle state are separate facts. An empty nozzle is normal after END_PRINT; an assigned,
+  available lane explains that the print profile loads it at print start. **Manual load/unload** are optional and
+  also disabled while a filament operation is active.
 - Prepare offers confirmed ABS bed warming (100 C, matching the checked-in ABS profile), homing and heater shutdown.
   It never starts a print or runs heat soak automatically. Commands are checked again at confirmation time to prevent
   preparation after a print has started.
 - Settings offers native theme selection and full settings. **Advanced** in the sidebar switches to full native controls;
-  **Simple mode** returns without restarting services or issuing printer commands.
+  **Simple** returns without restarting services or issuing printer commands.
+  The sidebar is the single persistent mode switch; Settings does not duplicate it.
 
 UI mode and completion of the introduction persist independently of the theme, in
 `klipperscreen/ui-state.json` inside the printer configuration. The file is ignored by Git but included in recovery archives.
 Unreadable settings produce a visible warning and select stock advanced controls.
+
+## Design committee
+
+Three independent reviewers assessed the original actual captures for visual finish, everyday usability and
+documented commercial-printer interaction patterns. Their initial verdict was **a promising prototype, not yet
+commercial-ready**. The agreed refinements were clearer assignment/nozzle language, one dominant home action,
+purposeful original task icons, less distracting navigation, and useful completion/recovery guidance.
+The revised implementation addresses those gaps without altering the native Advanced panels or copying vendor assets.
+
+Pattern references, not claims of equivalent hardware features or formal commercial certification:
+
+- [Bambu Lab A1 screen operation](https://wiki.bambulab.com/en/A1/screen-operation): filament selection and load/unload.
+- [Creality K2 filament operations](https://wiki.creality.com/en/k2-flagship-series/k2/spool-holder-filament):
+  explicit load/unload terminology and operation feedback.
+- [Prusa Pro HT90 touchscreen menu](https://help.prusa3d.com/article/lcd-menu-ht90_726409):
+  everyday print actions with detailed controls behind More.
 
 ## Actual touchscreen captures
 
@@ -58,6 +82,21 @@ job; no new print was started to take these images.
 **Settings**
 
 ![Settings](screen-ux/settings.png)
+
+## Active-state validation previews
+
+These are real native GTK widgets rendered at 800x480 with **simulated printer data**, including the actual
+KlipperScreen rail and add-on. They are not live print captures: no print was started, paused or cancelled to
+produce them. Active printing, long pause reasons, heat soaking, completion, cancellation and errors are checked
+at the native resolution, including at least 48px visible touch targets.
+
+**Printing (simulated data)**
+
+![Printing validation preview](screen-ux/printing-preview.png)
+
+**Paused (simulated data)**
+
+![Paused validation preview](screen-ux/paused-preview.png)
 
 ## Installation and fallback
 

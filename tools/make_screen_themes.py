@@ -141,6 +141,14 @@ textview, textview text, .printing-progress-text, .printing-info-secondary, .tim
 .simple-ui .simple-progress-number { color: @primary; }
 .simple-ui .simple-alert { background-color: @warning-bg; color: @warning; border-radius: RADIUS; }
 .simple-ui button.simple-card { background-color: @surface; }
+.simple-ui button.simple-secondary { background-color: @bg; }
+.simple-ui button.simple-secondary:hover, .simple-ui button.simple-secondary:focus,
+.simple-ui button.simple-secondary:active { background-color: @active; border-color: @primary; }
+.simple-ui button.simple-primary:active { background-color: @surface; }
+.simple-ui .simple-ok { background-color: @success-bg; border-radius: RADIUS; }
+.simple-ui .simple-ok label { color: @success; }
+.simple-ui .simple-warning { background-color: @warning-bg; border-radius: RADIUS; }
+.simple-ui .simple-warning label { color: @warning; }
 .screensaver, .screensaver button, .screensaver button:hover,
 .screensaver button:focus, .screensaver button:active { background-color: black; border: 0; box-shadow: none; }
 """
