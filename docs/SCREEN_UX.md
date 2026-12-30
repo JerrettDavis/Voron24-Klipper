@@ -10,8 +10,12 @@ settings workflows, with progressive disclosure instead of graphs, tuning contro
   Spoolman connection indicators.
 - Home has four tasks: **Print**, **Filament**, **Prepare** and **Settings**. Only nozzle, bed and chamber temperatures
   are shown; auxiliary sensors, graphs and tuning values remain in advanced mode.
-  Print is the single dominant action; preparation is explicitly optional. Unavailable root back/home controls are
-  hidden in Simple mode, and the native shutdown/emergency-stop control stays at the bottom of the rail.
+  Print is the single dominant action; preparation is explicitly optional. The persistent left rail has original
+  icons and labels for **Home**, **Machine**, **Files**, **Filament**, **Settings** and **Advanced**, with an active-view
+  indicator. Home returns to current job status while printing or paused; Files reuses the native browser.
+  Machine opens the existing confirmed preparation controls. The six destinations keep the same positions across
+  Simple-mode views. Native Back appears below them inside deeper native panels, and native alerts and the
+  shutdown/emergency-stop control remain available. The safety control stays anchored at the bottom.
 - Print opens the existing native file browser and print confirmation. No second upload, slicing or print-start
   implementation is introduced. The existing START_PRINT/END_PRINT, heat soak and Happy Hare checks still own the job.
 - The print screen shows the model thumbnail, progress, an explicitly approximate remaining time, layer, selected
@@ -37,7 +41,9 @@ settings workflows, with progressive disclosure instead of graphs, tuning contro
   preparation after a print has started.
 - Settings offers native theme selection and full settings. **Advanced** in the sidebar switches to full native controls;
   **Simple** returns without restarting services or issuing printer commands.
-  The sidebar is the single persistent mode switch; Settings does not duplicate it.
+  Advanced in the rail is the persistent mode switch; Settings does not duplicate it. Advanced mode restores the
+  native sidebar, with a Simple return control. Switching views closes the keyboard and resets the screen/lock timers,
+  but sends no heater, movement or print commands.
 
 UI mode and completion of the introduction persist independently of the theme, in
 `klipperscreen/ui-state.json` inside the printer configuration. The file is ignored by Git but included in recovery archives.

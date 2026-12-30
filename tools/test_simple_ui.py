@@ -94,6 +94,7 @@ class ModeTests(unittest.TestCase):
         self.screen = Mock()
         self.screen.panels = {"main_menu": Mock(), "job_status": Mock()}
         self.screen._cur_panels = ["main_menu", "simple_settings"]
+        self.screen.printer.data = {"print_stats": {"state": "complete"}}
 
     def test_first_run_and_routes_leave_stock_panels_intact(self):
         controller = Controller(self.screen, self.path)
@@ -160,6 +161,46 @@ class ModeTests(unittest.TestCase):
         controller.mode = "advanced"
         controller.paused()
         self.screen.state_paused.assert_called_once()
+
+    def test_navigation_uses_native_sections_without_printer_commands(self):
+        controller = Controller(self.screen, self.path)
+        for view, panel, title in (("machine", "simple_prepare", "Machine"), ("files", "gcodes", "Files"),
+                                   ("filament", "simple_filament", "Filament"),
+                                   ("settings", "simple_settings", "Settings")):
+            with self.subTest(view=view):
+                self.screen.show_panel.reset_mock()
+                controller.navigate(view)
+                self.screen._menu_go_back.assert_called_with(home=True)
+                self.screen.show_panel.assert_called_once_with(panel, title=title)
+        self.screen._ws.send_method.assert_not_called()
+        self.screen._send_action.assert_not_called()
+
+    def test_navigation_preserves_active_job_root_and_advanced_recovery(self):
+        controller = Controller(self.screen, self.path)
+        for state in ("printing", "paused", "error"):
+            with self.subTest(state=state):
+                self.screen.printer.data["print_stats"]["state"] = state
+                self.screen.show_panel.reset_mock()
+                controller.navigate("files")
+                self.assertEqual(self.screen.show_panel.call_args_list[0].args, ("job_status",))
+                self.assertTrue(self.screen.show_panel.call_args_list[0].kwargs["remove_all"])
+        with patch.object(controller, "set_mode") as mode:
+            controller.navigate("advanced")
+            mode.assert_called_once_with("advanced")
+        self.screen._ws.send_method.assert_not_called()
+
+    def test_active_view_follows_section_ancestry_and_back_navigation(self):
+        controller = Controller(self.screen, self.path)
+        for panels, view in ((["job_status"], "home"),
+                             (["main_menu", "simple_prepare", "temperature"], "machine"),
+                             (["main_menu", "gcodes", "print"], "files"),
+                             (["main_menu", "simple_filament", "bt_lanes"], "filament"),
+                             (["main_menu", "simple_settings", "settings"], "settings")):
+            with self.subTest(panels=panels):
+                self.screen._cur_panels = panels
+                self.assertEqual(controller.current_view(), view)
+        with self.assertRaises(ValueError):
+            controller.navigate("unknown")
 
 
 if __name__ == "__main__":

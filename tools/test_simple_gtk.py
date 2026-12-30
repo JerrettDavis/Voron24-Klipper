@@ -213,13 +213,46 @@ class NativeGtkTests(unittest.TestCase):
             self.assertFalse(base.control["home"].get_visible())
             self.assertEqual(base.action_bar.query_child_packing(base.control["shutdown"])[3], self.Gtk.PackType.END)
             self.assertFalse(base.control["shutdown"].get_vexpand())
+            navigation = self.screen.simple_ui.navigation
+            self.assertEqual([button.get_label() for button in navigation.values()],
+                             ["Home", "Machine", "Files", "Filament", "Settings", "Advanced"])
+            self.assertTrue(navigation["home"].get_active())
+            self.assertFalse(self.screen.simple_ui.button.get_visible())
+            positions = {view: button.get_allocation().y for view, button in navigation.items()}
+            self.screen._cur_panels = ["main_menu", "simple_filament", "bt_lanes"]
+            base.update_action_bar()
+            while self.Gtk.events_pending():
+                self.Gtk.main_iteration()
+            self.assertTrue(base.control["back"].get_visible())
+            self.assertFalse(base.control["home"].get_visible())
+            self.assertTrue(navigation["filament"].get_active())
+            self.assertEqual(positions, {view: button.get_allocation().y for view, button in navigation.items()})
+            self.assertLessEqual(base.action_bar.get_preferred_height()[0], 480)
+            self.screen._ws.send_method.assert_not_called()
             self.screen.simple_ui.mode = "advanced"
             base.update_action_bar()
+            self.assertTrue(self.screen.simple_ui.button.get_visible())
+            self.assertTrue(all(not button.get_visible() for button in navigation.values()))
             self.assertTrue(base.control["back"].get_visible())
             self.assertTrue(base.control["home"].get_visible())
             self.assertEqual(base.action_bar.query_child_packing(base.control["shutdown"])[3], self.Gtk.PackType.START)
             self.assertTrue(base.control["shutdown"].get_vexpand())
         self.render(panel, "simple_home_navigation", verify)
+
+    def test_sidebar_clicks_and_theme_reload_use_native_apis(self):
+        panel = self.panel("simple_home")
+        def verify(base):
+            navigation = self.screen.simple_ui.navigation
+            navigation["files"].clicked()
+            self.screen.show_panel.assert_called_once_with("gcodes", title="Files")
+            self.screen._ws.send_method.assert_not_called()
+            base.reload_icons()
+            self.assertIsNotNone(navigation["home"].get_image().get_pixbuf())
+            with patch.object(self.screen.simple_ui, "set_mode", return_value=False):
+                navigation["advanced"].clicked()
+            self.assertTrue(navigation["home"].get_active())
+            self.assertFalse(navigation["advanced"].get_active())
+        self.render(panel, "sidebar_navigation", verify)
 
     def test_prepare_rechecks_state_after_confirmation(self):
         panel = self.panel("simple_prepare")

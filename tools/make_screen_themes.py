@@ -67,6 +67,13 @@ button.status, button.file-list, .printing-info button { background-color: @surf
 .action_bar button:active { background-color: @active; }
 .action_bar button.simple-mode-toggle { background-color: @surface; }
 .action_bar button.simple-mode-toggle:active { background-color: @active; }
+.simple-sidebar button.simple-nav { background-color: transparent; border-color: transparent; }
+.simple-sidebar button.simple-nav:checked {
+    background-color: @surface; border-color: transparent; border-left-color: @primary;
+}
+.simple-sidebar button.simple-nav:hover, .simple-sidebar button.simple-nav:focus {
+    background-color: @active; border-left-color: @primary;
+}
 button.update { background-color: @success-bg; border-color: @success; }
 button.update label { color: @success; }
 button.invalid { background-color: @error-bg; border-color: @error; }
@@ -180,11 +187,12 @@ GLYPHS = {
     "refresh": '<path d="M51 26a20 20 0 1 0-2 18M51 12v14H37"/>',
     "shutdown": '<path d="M32 7v25M19 16a22 22 0 1 0 26 0"/>',
     "folder": '<path d="M8 17h18l6 7h24v29H8Z"/>',
+    "console": '<rect x="8" y="12" width="48" height="40" rx="5"/><path d="m18 24 8 8-8 8M34 42h12"/>',
     "keyboard": '<rect x="6" y="15" width="52" height="34" rx="4"/><path d="M14 25h3m7 0h3m7 0h3m7 0h3M14 33h3m7 0h3m7 0h3m7 0h3M20 41h24"/>',
 }
 ALIASES = {
     "spoolman": "spool", "extrude": "load", "fine-tune": "settings", "fan-on": "fan",
-    "print": "resume", "backspace": "back", "arrow-left": "back",
+    "print": "resume", "backspace": "back", "arrow-left": "back", "main": "home",
 }
 
 

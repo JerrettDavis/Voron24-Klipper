@@ -6,8 +6,8 @@ from panels.simple_state import can_prepare
 
 class Panel(SimplePanel):
     def __init__(self, screen, title):
-        super().__init__(screen, title or "Prepare")
-        self.body.pack_start(self.label("Prepare the printer", "simple-title"), False, False, 0)
+        super().__init__(screen, title or "Machine")
+        self.body.pack_start(self.label("Machine controls", "simple-title"), False, False, 0)
         self.body.pack_start(self.temperatures("temperature"), False, False, 0)
         self.actions = []
         for title, subtitle, command in (
