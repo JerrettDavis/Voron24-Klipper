@@ -134,6 +134,7 @@ textview, textview text, .printing-progress-text, .printing-info-secondary, .tim
 .simple-ui button.simple-secondary:hover, .simple-ui button.simple-secondary:focus,
 .simple-ui button.simple-secondary:active { background-color: @active; border-color: @primary; }
 .simple-ui button.simple-primary:active { background-color: @surface; }
+.simple-ui button.simple-danger label { color: @error; }
 .simple-ui .simple-ok { background-color: @success-bg; border-radius: 10px; }
 .simple-ui .simple-ok label { color: @success; }
 .simple-ui .simple-warning { background-color: @warning-bg; border-radius: 10px; }

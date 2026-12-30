@@ -139,6 +139,7 @@ class NativeGtkTests(unittest.TestCase):
                 if state == "paused":
                     self.screen.printer.data["print_stats"]["message"] = (
                         "Filament runout. Check the selected lane, replace the spool and use Advanced controls if needed.")
+                    self.screen.printer.data["mmu"].update(is_locked=True, runout=True)
                 panel = self.panel("simple_job")
                 self.render(panel, f"simple_job_{state}")
                 if state == "complete":
@@ -191,8 +192,9 @@ class NativeGtkTests(unittest.TestCase):
     def test_failed_print_routes_to_advanced_recovery_without_commands(self):
         self.screen.printer.data["print_stats"]["state"] = "error"
         panel = self.panel("simple_job")
-        panel.primary_action(None)
-        self.screen.simple_ui.set_mode.assert_called_once_with("advanced")
+        with patch.object(self.screen.simple_ui, "set_mode") as mode:
+            panel.primary_action(None)
+            mode.assert_called_once_with("advanced")
         self.screen.state_ready.assert_not_called()
         self.screen._ws.send_method.assert_not_called()
 
@@ -237,6 +239,9 @@ class NativeGtkTests(unittest.TestCase):
         panel = self.panel("simple_job")
         panel.cancel_action(None)
         self.screen._ws.send_method.assert_not_called()
+        self.assertIn("camera_mount.gcode", self.screen.gtk.Dialog.call_args.args[2].get_text())
+        self.assertEqual(self.screen.gtk.Dialog.call_args.args[1][0]["name"], "Keep printing")
+        self.screen.gtk.Dialog.return_value.set_default_response.assert_called_once_with(self.Gtk.ResponseType.CANCEL)
         panel.cancel_confirmed(Mock(), self.Gtk.ResponseType.CANCEL)
         self.screen._ws.send_method.assert_not_called()
         panel.cancel_confirmed(Mock(), self.Gtk.ResponseType.OK)
@@ -244,6 +249,64 @@ class NativeGtkTests(unittest.TestCase):
         panel.command_response({"error": {"message": "Printer disconnected"}})
         self.assertIsNone(panel.pending)
         self.screen.show_popup_message.assert_called_once_with("Printer disconnected", 3)
+
+    def test_native_cancel_dialog_names_job_and_defaults_to_keep_printing(self):
+        from ks_includes.KlippyGtk import KlippyGtk
+        self.screen.printer.data["print_stats"]["state"] = "printing"
+        panel = self.panel("simple_job")
+        parent = self.Gtk.OffscreenWindow()
+        self.addCleanup(parent.destroy)
+        parent.windowed, parent.show_cursor = True, True
+        parent.screensaver, parent.lock_screen, parent.dialogs = Mock(), Mock(), []
+        self.screen.gtk.screen = parent
+        self.screen.gtk.set_cursor = Mock()
+        self.screen.gtk.Dialog = KlippyGtk.Dialog.__get__(self.screen.gtk, KlippyGtk)
+        # Never map a test dialog over the printer's real application.
+        with patch.object(self.Gtk.Dialog, "show_all"):
+            panel.cancel_action(None)
+        dialog = parent.dialogs[0]
+        self.addCleanup(dialog.destroy)
+        keep = dialog.get_widget_for_response(self.Gtk.ResponseType.CANCEL)
+        self.assertEqual(dialog.get_default_widget(), keep)
+        area = dialog.get_content_area()
+        area.get_parent().remove(area)
+        preview = self.Gtk.OffscreenWindow()
+        self.addCleanup(preview.destroy)
+        preview.set_size_request(800, 480)
+        preview.get_style_context().add_class("dialog")
+        preview.add(area)
+        preview.set_default(keep)
+        preview.show_all()
+        keep.grab_focus()
+        while self.Gtk.events_pending():
+            self.Gtk.main_iteration()
+        pixbuf = preview.get_pixbuf()
+        self.assertEqual((pixbuf.get_width(), pixbuf.get_height()), (800, 480))
+        out = os.environ.get("SIMPLE_UI_PREVIEWS")
+        if out:
+            pixbuf.savev(str(Path(out) / "cancel-confirmation.png"), "png", [], [])
+        dialog.response(self.Gtk.ResponseType.CANCEL)
+        self.screen._ws.send_method.assert_not_called()
+
+    def test_fault_pause_keeps_context_and_requires_recovery_before_secondary_resume(self):
+        self.screen.printer.data["print_stats"].update(state="paused", message="Filament runout")
+        panel = self.panel("simple_job")
+        panel.extra["mmu"].update(is_locked=True, runout=True)
+        panel.render()
+        def verify(base):
+            self.assertTrue(panel.file_label.get_visible())
+            self.assertTrue(panel.layer.get_visible())
+            self.assertIn("Bottom 1 / Spool 84", panel.banner.get_text())
+        self.render(panel, "simple_job_recovery", verify)
+        with patch.object(self.screen.simple_ui, "set_mode") as mode:
+            panel.primary_action(None)
+            mode.assert_called_once_with("advanced")
+        self.screen._ws.send_method.assert_not_called()
+        panel.resume_after_fix(None)
+        self.screen._ws.send_method.assert_not_called()
+        panel.extra["mmu"].update(is_locked=False, runout=False)
+        panel.resume_after_fix(None)
+        self.assertEqual(self.screen._ws.send_method.call_args.args[0], "printer.print.resume")
 
     def test_filament_data_failure_is_not_success_shaped(self):
         panel = self.panel("simple_home")

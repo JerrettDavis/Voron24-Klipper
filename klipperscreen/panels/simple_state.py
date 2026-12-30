@@ -40,13 +40,28 @@ def phase(status):
     return "Printing"
 
 
+def pause_needs_recovery(status):
+    mmu = status.get("mmu") or {}
+    stats = status.get("print_stats") or {}
+    return stats.get("state") == "paused" and bool(
+        mmu.get("is_locked") is True or mmu.get("runout") is True
+        or mmu.get("reason_for_pause") or stats.get("message"))
+
+
+def can_resume_recovered(status):
+    mmu = status.get("mmu") or {}
+    return (status.get("print_stats", {}).get("state") == "paused"
+            and mmu.get("is_locked") is False and mmu.get("runout") is False
+            and mmu.get("action") == "Idle" and not mmu.get("operation"))
+
+
 def selected_filament(mmu):
     gate = mmu.get("gate")
     count = mmu.get("num_gates", 12)
     if (not isinstance(count, int) or not isinstance(gate, int) or isinstance(gate, bool)
             or not 0 <= gate < count):
         return {"gate": None, "name": "No lane selected", "details": "Choose a lane in Filament",
-                "color": None, "nozzle": "Nozzle state unknown", "auto_load": False}
+                "color": None, "nozzle": "Nozzle state unknown", "auto_load": False, "spool_id": None}
 
     def at(field, default=""):
         values = mmu.get(field) or []
@@ -55,7 +70,7 @@ def selected_filament(mmu):
     spool = at("gate_spool_id", -1)
     name = " ".join(str(part) for part in (at("gate_vendor"), at("gate_filament_name")) if part)
     color = str(at("gate_color")).lstrip("#")[:6]
-    assigned = isinstance(spool, int) and spool > 0
+    assigned = isinstance(spool, int) and not isinstance(spool, bool) and spool > 0
     details = [str(at("gate_material"))] if at("gate_material") else []
     details.append(f"Spool {spool}" if assigned else "No spool assigned")
     if at("gate_status", -1) == 0:
@@ -64,7 +79,8 @@ def selected_filament(mmu):
         mmu.get("filament"), "Nozzle state unknown")
     return {"gate": gate, "name": name or ("Assigned filament" if assigned else "No spool assigned"),
             "details": " / ".join(details), "color": color if re.fullmatch("[0-9a-fA-F]{6}", color) else None,
-            "nozzle": nozzle, "auto_load": assigned and at("gate_status", -1) in (1, 2)
+            "nozzle": nozzle, "spool_id": spool if assigned else None,
+            "auto_load": assigned and at("gate_status", -1) in (1, 2)
             and mmu.get("filament") == "Unloaded"}
 
 
@@ -109,7 +125,7 @@ def remaining(status, metadata):
 
 def attention(status):
     stats = status.get("print_stats", {})
-    if stats.get("state") in {"paused", "error"}:
+    if stats.get("state") == "error" or pause_needs_recovery(status):
         return (status.get("mmu", {}).get("reason_for_pause") or stats.get("message") or
                 "Check the printer before continuing")
     issues = status.get("printer_guard", {}).get("issues") or []

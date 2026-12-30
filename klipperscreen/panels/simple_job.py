@@ -3,8 +3,10 @@ import time
 
 from gi.repository import Gtk
 
+from panels.bt_lanes import lane_name
 from panels.simple_core import SimplePanel
-from panels.simple_state import ACTIVE, TERMINAL, can_prepare, completion_hint, phase, progress, remaining
+from panels.simple_state import (ACTIVE, TERMINAL, can_prepare, can_resume_recovered, completion_hint,
+                                 pause_needs_recovery, phase, progress, remaining, selected_filament)
 
 
 class Panel(SimplePanel):
@@ -39,32 +41,46 @@ class Panel(SimplePanel):
         self.body.pack_start(self.bar, False, False, 0)
         self.body.pack_start(self.temperatures(), False, False, 0)
         self.body.pack_start(self.filament_button(compact=True), False, False, 0)
-        actions = Gtk.Box(spacing=8, homogeneous=True)
+        actions = Gtk.Box(spacing=8)
         self.primary = Gtk.Button(label="Pause", hexpand=True)
         self.primary.get_style_context().add_class("simple-primary")
         self.primary.connect("clicked", self.primary_action)
-        self.cancel = Gtk.Button(label="Cancel print", hexpand=True)
+        self.resume_fixed = Gtk.Button(label="Resume after fixing")
+        self.resume_fixed.set_no_show_all(True)
+        self.resume_fixed.get_style_context().add_class("simple-secondary")
+        self.resume_fixed.connect("clicked", self.resume_after_fix)
+        self.cancel = Gtk.Button(label="Cancel print")
+        self.cancel.set_size_request(144, -1)
         self.cancel.set_no_show_all(True)
-        self.cancel.get_style_context().add_class("invalid")
+        self.cancel.get_style_context().add_class("simple-secondary")
+        self.cancel.get_style_context().add_class("simple-danger")
         self.cancel.connect("clicked", self.cancel_action)
         actions.pack_start(self.primary, True, True, 0)
-        actions.pack_start(self.cancel, True, True, 0)
-        self.next_print = Gtk.Button(label="Choose another print", hexpand=True)
+        actions.pack_start(self.resume_fixed, False, True, 0)
+        actions.pack_start(self.cancel, False, True, 0)
+        self.next_print = Gtk.Button(label="Choose another print")
         self.next_print.set_no_show_all(True)
         self.next_print.get_style_context().add_class("simple-secondary")
         self.next_print.connect("clicked", self.choose_next)
-        actions.pack_start(self.next_print, True, True, 0)
+        actions.pack_start(self.next_print, False, True, 0)
         self.body.pack_start(actions, False, False, 0)
 
     def primary_action(self, widget):
-        state = self.status().get("print_stats", {}).get("state")
-        if state == "error":
+        status = self.status()
+        state = status.get("print_stats", {}).get("state")
+        if state == "error" or state == "paused" and (pause_needs_recovery(status) or self.fault):
             self._screen.simple_ui.set_mode("advanced")
         elif state in TERMINAL:
             self._screen.state_ready(wait=False)
         elif state in ACTIVE and self.pending is None:
             self.send("printer.print.resume" if state == "paused" else "printer.print.pause",
                       "printing" if state == "paused" else "paused")
+
+    def resume_after_fix(self, widget):
+        if self.pending is None and not self.fault and can_resume_recovered(self.status()):
+            self.send("printer.print.resume", "printing")
+        else:
+            self._screen.show_popup_message("Fix filament in Advanced before resuming.", 2)
 
     def choose_next(self, widget):
         if can_prepare(self.status()):
@@ -73,10 +89,12 @@ class Panel(SimplePanel):
     def cancel_action(self, widget):
         if self.status().get("print_stats", {}).get("state") not in ACTIVE or self.pending is not None:
             return
-        buttons = [{"name": "Cancel print", "response": Gtk.ResponseType.OK, "style": "dialog-error"},
-                   {"name": "Keep printing", "response": Gtk.ResponseType.CANCEL, "style": "dialog-info"}]
-        self._gtk.Dialog("Cancel print", buttons, Gtk.Label(
-            label="Stop this print? This cannot be undone.", wrap=True), self.cancel_confirmed)
+        buttons = [{"name": "Keep printing", "response": Gtk.ResponseType.CANCEL, "style": "dialog-info"},
+                   {"name": "Cancel print", "response": Gtk.ResponseType.OK, "style": "dialog-error"}]
+        filename = PurePosixPath(self.status().get("print_stats", {}).get("filename") or "").name or "this print"
+        dialog = self._gtk.Dialog("Cancel print", buttons, Gtk.Label(
+            label=f"Stop {filename}?\nThis cannot be undone.", wrap=True), self.cancel_confirmed)
+        dialog.set_default_response(Gtk.ResponseType.CANCEL)
 
     def cancel_confirmed(self, dialog, response):
         self._gtk.remove_dialog(dialog)
@@ -109,6 +127,22 @@ class Panel(SimplePanel):
         status = self.status()
         stats = status.get("print_stats", {})
         state = stats.get("state")
+        recovery = state == "paused" and (pause_needs_recovery(status) or bool(self.fault))
+        if recovery:
+            mmu = status.get("mmu") or {}
+            filament = selected_filament(mmu)
+            lane = lane_name(filament["gate"]) if filament["gate"] is not None else "Lane unknown"
+            spool = f"Spool {filament['spool_id']}" if filament["spool_id"] else "No spool assigned"
+            reason = (mmu.get("reason_for_pause") or stats.get("message") or self.fault
+                      or "Filament needs attention")
+            short = reason.splitlines()[0].split(". ", 1)[0]
+            if len(short) > 48:
+                short = short[:45].rstrip() + "..."
+            self.text(self.banner, f"{lane} / {spool}: {short}\nFix filament in Advanced before resuming.")
+            self.banner.set_tooltip_text(reason)
+            self.banner.show()
+        else:
+            self.banner.set_tooltip_text(None)
         if self.pending:
             expected, sent = self.pending
             if state == expected or state in TERMINAL:
@@ -118,7 +152,7 @@ class Panel(SimplePanel):
                 return
         self.text(self.heading, "Waiting for printer" if self.pending else phase(status))
         filename = stats.get("filename") or ""
-        self.text(self.file_label, PurePosixPath(filename).name)
+        self.text(self.file_label, PurePosixPath(filename).name or "Job filename unavailable")
         if filename != self.filename:
             self.filename = filename
             self.file_metadata = {}
@@ -133,7 +167,8 @@ class Panel(SimplePanel):
             self.metadata_at = time.monotonic()
         metadata = self.file_metadata
         message = status.get("display_status", {}).get("message") or ""
-        self.text(self.eta, completion_hint(status) if state == "complete" else
+        self.text(self.eta, (f"{value * 100:.0f}%" if value is not None else "--") + " / " + remaining(status, metadata)
+                  if recovery else completion_hint(status) if state == "complete" else
                   "Print stopped. Check the plate before starting again." if state == "cancelled" else
                   "Use Advanced controls to inspect and recover." if state == "error" else
                   message if phase(status) in {"Heat soaking", "Preparing print"} and message != "T0"
@@ -141,15 +176,18 @@ class Panel(SimplePanel):
         info = stats.get("info") or {}
         self.text(self.layer, f"Layer {info['current_layer']} / {info['total_layer']}"
                   if info.get("current_layer") is not None and info.get("total_layer") else "")
-        self.primary.set_label("Resume" if state == "paused" else "Advanced recovery" if state == "error" else
+        self.primary.set_label("Fix in Advanced" if recovery else "Resume" if state == "paused" else
+                               "Advanced recovery" if state == "error" else
                                "Back home" if state in TERMINAL else "Pause")
         self.primary.set_sensitive(self.pending is None and state in ACTIVE | TERMINAL)
         self.cancel.set_sensitive(self.pending is None and state in ACTIVE)
         self.cancel.set_visible(state in ACTIVE)
+        self.resume_fixed.set_visible(recovery)
+        self.resume_fixed.set_sensitive(self.pending is None and not self.fault and can_resume_recovered(status))
         self.next_print.set_visible(state in {"complete", "cancelled"})
         self.next_print.set_sensitive(can_prepare(status))
-        self.file_label.set_visible(not self.banner.get_visible())
+        self.file_label.set_visible(bool(filename) or state in ACTIVE | TERMINAL)
         preparing = phase(status) in {"Preparing print", "Heat soaking"}
-        self.percent.set_visible(not preparing)
-        self.layer.set_visible(not self.banner.get_visible() and not preparing)
+        self.percent.set_visible(not preparing and not recovery and state != "error")
+        self.layer.set_visible(bool(self.layer.get_text()) and not preparing)
         self.image.set_visible(not self.banner.get_visible())

@@ -17,9 +17,14 @@ settings workflows, with progressive disclosure instead of graphs, tuning contro
 - The print screen shows the model thumbnail, progress, an explicitly approximate remaining time, layer, selected
   filament and three temperatures. Preparing, heat soaking, paused, failed, cancelled and complete states are distinct.
   Pause/resume use native Moonraker print methods; cancel requires confirmation. Errors are visible, not treated as success.
-  Attention states prioritize the reason and recovery actions over the thumbnail, filename and secondary layer information.
+  Attention states retain the job name and available layer information while prioritizing the reason and recovery
+  actions over the thumbnail. A filament-fault pause names the lane/spool and makes **Fix in Advanced** primary.
+  **Resume after fixing** remains secondary and is unavailable while Happy Hare reports a lock, runout or operation.
+  A normal user pause retains the primary Resume action.
   Completion gives bed-cooling guidance and a native **Choose another print** action; a failed print offers
   **Advanced recovery**, without issuing a printer command. Unknown bed temperatures are never described as safe.
+  Cancel is visually subordinate, names the job in its native confirmation, and defaults to **Keep printing**.
+  Missing thumbnails use the native neutral file glyph, never an invented model preview.
 - Filament shows the selected physical lane and its actual Happy Hare gate-map/Spoolman material and colour.
   Actual colours use a bordered swatch; names stay readable even for black or dark filaments.
   Blank `active_filament` data never substitutes Generic PLA. Existing BoxTurtle load/unload and Spoolman assignment
@@ -97,6 +102,10 @@ at the native resolution, including at least 48px visible touch targets.
 **Paused (simulated data)**
 
 ![Paused validation preview](screen-ux/paused-preview.png)
+
+**Native cancellation confirmation (simulated data, Keep printing is the default)**
+
+![Cancellation confirmation validation preview](screen-ux/cancel-preview.png)
 
 ## Installation and fallback
 

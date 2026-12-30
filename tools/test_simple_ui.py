@@ -8,7 +8,8 @@ from unittest.mock import Mock, patch
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "klipperscreen"))
 from addons.simple_ui import Controller
-from panels.simple_state import attention, can_prepare, completion_hint, phase, progress, remaining, selected_filament
+from panels.simple_state import (attention, can_prepare, can_resume_recovered, completion_hint, pause_needs_recovery,
+                                 phase, progress, remaining, selected_filament)
 
 
 class SimpleStateTests(unittest.TestCase):
@@ -36,6 +37,15 @@ class SimpleStateTests(unittest.TestCase):
         self.assertIn("unknown", completion_hint({}))
         self.assertIn("still heating", completion_hint({"heater_bed": {"temperature": 100, "target": 100}}))
         self.assertIn("cool", completion_hint({"heater_bed": {"temperature": 46, "target": 0}}))
+
+    def test_manual_pause_and_locked_filament_pause_have_different_recovery(self):
+        status = {"print_stats": {"state": "paused"}, "mmu": {"is_locked": False, "runout": False, "action": "Idle"}}
+        self.assertFalse(pause_needs_recovery(status))
+        self.assertEqual(attention(status), "")
+        self.assertTrue(pause_needs_recovery({**status, "mmu": {"is_locked": True}}))
+        self.assertFalse(can_resume_recovered({**status, "mmu": {}}))
+        self.assertFalse(can_resume_recovered({**status, "mmu": {"is_locked": True, "runout": False, "action": "Idle"}}))
+        self.assertTrue(can_resume_recovered(status))
 
     def test_unknown_filament_is_not_invented(self):
         for gate in (-1, None, "0", True, 12):
