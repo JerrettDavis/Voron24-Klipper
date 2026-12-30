@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Copy this repo's own Klipper modules, Moonraker component and KlipperScreen page to where those programs look for them.
+# Copy this repo's own modules, KlipperScreen pages and themes to where those programs look for them.
 #   usage: tools/install-extras.sh [--check]     --check only compares, exit status 1 if something differs
 # The 3D guides (media/guides) go to ~/printer_data/guides, read by the KlipperScreen page and by the web page /server/guides/.
 # Restarts nothing. Afterwards restart the klipper *service* (RESTART does not reload Python code), moonraker and KlipperScreen.
@@ -7,6 +7,7 @@ set -eu
 CFG="${CFG:-$(cd "$(dirname "$0")/.." && pwd)}"
 EXTRAS="${KLIPPER:-$HOME/klipper}/klippy/extras"
 PANELS="${KLIPPERSCREEN:-$HOME/KlipperScreen}/panels"
+STYLES="${KLIPPERSCREEN:-$HOME/KlipperScreen}/styles"
 GUIDES="${GUIDES:-$HOME/printer_data/guides}"
 COMPONENTS="${MOONRAKER:-$HOME/moonraker}/moonraker/components"
 check=0; [ "${1:-}" = "--check" ] && check=1
@@ -23,6 +24,16 @@ put() { # source, destination folder
   echo "installed $dst"
 }
 
+link() { # target relative to the link's folder, destination
+  if [ -L "$2" ] && [ "$(readlink "$2")" = "$1" ] && [ -e "$2" ]; then return 0; fi
+  differs=1
+  if [ "$check" = 1 ]; then echo "         differs: $2"; return 0; fi
+  [ ! -e "$2" ] && [ ! -L "$2" ] || { echo "refusing to replace $2 with a theme link" >&2; exit 1; }
+  mkdir -p "$(dirname "$2")"
+  ln -s "$1" "$2"
+  echo "installed $2"
+}
+
 [ -d "$EXTRAS" ] || { echo "Klipper not found at $EXTRAS"; exit 1; }
 for f in "$CFG"/klipper_extras/*.py; do put "$f" "$EXTRAS"; done
 for f in "$CFG"/klipper_extras/cal_wizard/*.py; do put "$f" "$EXTRAS/cal_wizard"; done
@@ -34,6 +45,20 @@ else
 fi
 if [ -d "$PANELS" ]; then
   for f in "$CFG"/klipperscreen/panels/*.py; do put "$f" "$PANELS"; done
+  [ -d "$STYLES/z-bolt/images" ] || { echo "KlipperScreen's stock z-bolt theme is missing" >&2; exit 1; }
+  link z-bolt "$STYLES/KlipperScreen"
+  for theme in "$CFG"/klipperscreen/themes/*; do
+    [ -d "$theme" ] || continue
+    dst="$STYLES/$(basename "$theme")"
+    for f in "$theme"/style.css "$theme"/style.conf; do put "$f" "$dst"; done
+    for f in "$theme"/images/*.svg; do put "$f" "$dst/images"; done
+    # KlipperScreen does not fall back for missing icons: link every remaining stock glyph, without copying or editing it.
+    for f in "$STYLES"/z-bolt/images/*; do
+      [ -f "$f" ] || continue
+      name="$(basename "$f")"
+      [ -f "$theme/images/$name" ] || link "../../z-bolt/images/$name" "$dst/images/$name"
+    done
+  done
 else
   echo "KlipperScreen not found at $PANELS, skipped its page"
 fi

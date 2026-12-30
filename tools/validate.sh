@@ -133,7 +133,11 @@ else
 fi
 
 hdr "Calibration wizards"
-if "$CFG/tools/install-extras.sh" --check; then ok "Klipper modules and KlipperScreen page match the repo"; else bad "installed modules differ from the repo (run tools/install-extras.sh, then restart the klipper service)"; fi
+if "$CFG/tools/install-extras.sh" --check; then
+  ok "modules, KlipperScreen pages and complete themes match the repo"
+else
+  bad "installed extras differ from the repo (run tools/install-extras.sh; restart only affected services when idle)"
+fi
 last=$(grep -E '^\[include ' "$CFG/printer.cfg" | tail -1)
 if [ "$last" = "[include calibration_saved.cfg]" ]; then ok "calibration_saved.cfg is the last include"; else bad "calibration_saved.cfg must be the last include in printer.cfg (now: $last)"; fi
 wiz=$(mr_get "/printer/objects/query?cal_wizard=warning,state") || wiz=""
