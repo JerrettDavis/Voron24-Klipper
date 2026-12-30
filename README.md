@@ -381,6 +381,19 @@ Klippain symlinks/checkout clean, which `save_variables` file is live, webcam re
 Commits `save_variables.cfg`, `overrides.cfg`, `mmu/.mmu_config`, `mmu/base`, `printer.cfg`, `mcu.cfg`. Run it after every calibration phase.
 Firmware configs are in `firmware/`. Camera/Moonraker settings are in `crowsnest.conf`/`moonraker.conf` (nothing lives only in the Mainsail UI database).
 
+### Known-good snapshot and rollback
+
+Before any update or config experiment:
+
+```bash
+~/printer_data/config/tools/snapshot.sh save --firmware     # ~/known-good/<time>/
+~/printer_data/config/tools/snapshot.sh rollback ~/known-good/<time>          # only says what it would do
+~/printer_data/config/tools/snapshot.sh rollback ~/known-good/<time> --yes
+```
+
+It keeps each component's commit and local changes, the whole config folder, the Moonraker database, Mainsail, and a freshly built
+firmware image for every file in `firmware/`. Python environments and system packages are not included. Copy the folder off the Pi.
+
 ### Restore (fresh Pi / broken tree)
 
 1. Install base stack with KIAUH: Klipper, Moonraker, Mainsail, Crowsnest (+ `can-utils`, optional Shake&Tune venv deps via its Moonraker entry).
@@ -389,7 +402,7 @@ Firmware configs are in `firmware/`. Camera/Moonraker settings are in `crowsnest
 4. `~/printer_data/config/tools/restore.sh all` — clones Klippain/Happy Hare if missing, re-links Klippain symlinks and Happy Hare modules (`install.sh -f` only), installs `can0`, restarts services (Klipper only if idle). Use `--dry-run` first.
 5. Reflash MCUs if blank (Phase 1) and run `tools/validate.sh`.
 
-`tools/restore.sh` steps: `klippain`, `happyhare`, `links`, `can0`, `services`, `all`.
+`tools/restore.sh` steps: `klippain`, `happyhare`, `links`, `boxturtle`, `extras`, `can0`, `services`, `all`.
 
 ---
 

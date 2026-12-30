@@ -11,12 +11,34 @@ what it uses against that spool, and writes the lane back to Spoolman.
   because it has no feeder.
 - Choosing a spool gives the lane its colour, material and nozzle temperature. If the spool was in another lane, it leaves that one.
 - **Unloading a lane, or running it empty, also clears its spool.** Choose the spool again after putting one in.
-- Changed the filament in Spoolman (temperature, colour)? Choose the spool again, or run `MMU_SPOOLMAN REFRESH=1`.
+- Changed the filament in Spoolman (temperature, colour)? The lane follows within a minute (not during a print).
 - Add, edit and archive spools on Spoolman's own web page. Clear the lane before you archive or delete its spool: while a lane names a spool
   that is gone, Happy Hare cannot update any lane. The page then says "spool N is no longer in Spoolman".
 - No quotation marks or apostrophes in filament and vendor names. The MMU cannot read them, so the page refuses such a spool.
 
 Console: `SPOOL_SET GATE=0 SPOOLID=12`, or `SPOOLID=0` for none. `MMU_SPOOLMAN` lists what Spoolman has for this printer.
+
+## On the web page (Mainsail)
+
+The MMU panel shows each lane's spool, maker, name, colour and temperature, and the tool buttons take the colour of the lane they are
+mapped to (`t_macro_color: gatemap`). A spool with several colours shows its first one.
+
+## In OrcaSlicer
+
+Needs OrcaSlicer **2.5.0 or newer**; older versions only look at material and colour and pick generic presets.
+
+1. In the printer's connection settings choose the Moonraker printer agent, address `voron24.jerrettdavis.com`.
+2. Press the filament **Sync** button next to the filament list. Lane 0 of the printer becomes filament 1, and so on.
+
+Each lane names the preset to use. `spool_sync` picks it from the filament's maker and name ("Polymaker" + "PolyLite ABS Red" gives
+*PolyLite ABS*), and otherwise the generic preset of the material (Matte and Silk PLA have their own).
+
+To use another preset, for example your own tuned one: open the filament (not the spool) in Spoolman and put the preset's id in
+**OrcaSlicer filament id**. The id is the `filament_id` in the preset's file. A preset copied from another one has the same id as the
+one it came from, so to be picked, your preset must be one created as a new filament in OrcaSlicer (its id starts with `P`).
+
+After an OrcaSlicer update that adds brands: `python3 tools/make_orca_filament_ids.py`, commit, and run `tools/install-extras.sh`
+on the printer.
 
 ## Setup
 
@@ -24,14 +46,17 @@ Console: `SPOOL_SET GATE=0 SPOOLID=12`, or `SPOOLID=0` for none. `MMU_SPOOLMAN` 
 |---|---|
 | `moonraker.conf`, `[spoolman] server:` | `https://spoolman-ha.jerrettdavis.com:8444`, the endpoint without login that Home Assistant uses |
 | Docker host, Spoolman's label `spoolman-ha-allow.ipwhitelist.sourcerange` | Addresses that endpoint answers to. Must contain `10.0.0.23/32`, this printer (repo `spoolman-homelab`). Reserve that address for the printer in the router |
-| `moonraker.conf`, `[spool_sync]` | Keeps lanes and Bambu trays apart, see below |
+| `moonraker.conf`, `[spool_sync]` | Keeps lanes and Bambu trays apart (see below), names each lane's OrcaSlicer preset, follows edits |
 | `mmu/base/mmu.cfg`, `spoolman_support: push` | The printer decides which spool is in which lane and tells Spoolman. `off` without `[spoolman]` |
 | `moonraker.conf`, `[mmu_server] update_spoolman_location` | `True` also writes the lane into the spool's Location, and empties that when it leaves |
 | `spoolman.cfg` | The macro `SPOOL_SET`, used by the page |
 | `klipperscreen/panels/bt_*.py` | The pages, installed by `tools/install-extras.sh` |
 
 On first contact Happy Hare adds three fields to the spools in Spoolman: Printer Name, MMU Gate and RFID. At every start it sends its own lane
-map, which wins over changes made to those fields in Spoolman.
+map, which wins over changes made to those fields in Spoolman. `spool_sync` adds one field to the filaments: OrcaSlicer filament id.
+
+`spool_sync` wraps two methods of Happy Hare's Moonraker component instead of changing its files. After a Happy Hare update, check that
+`tools/validate.sh` still says "lanes name their OrcaSlicer preset".
 
 ## Together with SpoolmanSync (the Bambu printers)
 

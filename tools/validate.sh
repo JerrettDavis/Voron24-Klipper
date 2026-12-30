@@ -159,6 +159,18 @@ esac
 mm=$(mr_get "/printer/objects/query?mmu=spoolman_support") || mm=""
 if [ "$(pyget "$mm" result.status.mmu.spoolman_support)" = push ]; then ok "lanes are sent to Spoolman"; else bad "spoolman_support is not push in mmu/base/mmu.cfg"; fi
 if mr_get /server/info | grep -q '"spool_sync"'; then ok "lanes and Bambu trays are kept apart"; else bad "Moonraker component spool_sync is not loaded"; fi
+ld=$(mr_get "/server/database/item?namespace=lane_data") || ld=""
+n=$(python3 -c 'import sys,json; print(sum(1 for l in json.loads(sys.argv[1])["result"]["value"].values() if l.get("spool_id") and not isinstance(l.get("filament_id"), str)))' "$ld" 2>/dev/null) || n=""
+case "$n" in
+  0) ok "lanes name their OrcaSlicer preset" ;;
+  "") wrn "no lane data in Moonraker yet" ;;
+  *) wrn "$n lanes name no OrcaSlicer preset (just restarted? wait a minute. Else set one on the filament in Spoolman, docs/SPOOLMAN.md)" ;;
+esac
+stale=""
+for f in "$CFG"/mmu/staged/boxturtle_{feeders_commissioning,follow,leds_sensors,wheels_commissioning}.cfg; do
+  cmp -s "$f" "$CFG/mmu/base/zz_bt_${f##*/boxturtle_}" || stale="$stale ${f##*/}"
+done
+if [ -z "$stale" ]; then ok "BoxTurtle configs in use are the ones in git"; else wrn "BoxTurtle configs in use differ from mmu/staged:$stale"; fi
 
 hdr "Webcam"
 cams=$(mr_get /server/webcams/list) || cams=""
