@@ -109,11 +109,17 @@ class ModeTests(unittest.TestCase):
         self.screen._ws.send_method.assert_not_called()
 
     def test_invalid_settings_report_stock_fallback(self):
-        self.path.write_text(json.dumps({"version": 1, "mode": "unknown"}))
-        with self.assertLogs(level="ERROR"):
-            controller = Controller(self.screen, self.path)
-        self.assertEqual(controller.mode, "advanced")
-        self.screen.show_popup_message.assert_called_once()
+        for state in ({"version": 1, "mode": "unknown"},
+                      {"version": 1, "mode": "simple", "onboarded": "invalid"}):
+            with self.subTest(state=state):
+                self.path.write_text(json.dumps(state))
+                self.screen.show_popup_message.reset_mock()
+                with self.assertLogs(level="ERROR"):
+                    controller = Controller(self.screen, self.path)
+                self.assertEqual(controller.mode, "advanced")
+                self.assertFalse(controller.onboarded)
+                self.screen.show_popup_message.assert_called_once()
+                self.assertTrue(controller.set_mode("simple"))
 
     def test_save_failure_does_not_switch_or_hide_current_panel(self):
         controller = Controller(self.screen, self.path)

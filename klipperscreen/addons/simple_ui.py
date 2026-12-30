@@ -28,6 +28,7 @@ class Controller:
             pass
         except (OSError, ValueError, TypeError, AttributeError):
             self.mode = "advanced"
+            self.onboarded = False
             logging.exception("Cannot read touchscreen mode; using stock advanced controls")
             screen.show_popup_message("Touchscreen settings could not be read. Stock advanced mode is active.", 3)
 

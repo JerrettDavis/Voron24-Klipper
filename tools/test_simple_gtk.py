@@ -118,7 +118,10 @@ class NativeGtkTests(unittest.TestCase):
                 if state == "paused":
                     self.screen.printer.data["print_stats"]["message"] = (
                         "Filament runout. Check the selected lane, replace the spool and use Advanced controls if needed.")
-                self.render(self.panel("simple_job"), f"simple_job_{state}")
+                panel = self.panel("simple_job")
+                self.render(panel, f"simple_job_{state}")
+                if state == "complete":
+                    self.assertFalse(panel.cancel.get_visible())
 
     def test_home_opens_native_file_browser(self):
         self.screen.printer.data["print_stats"]["state"] = "complete"
