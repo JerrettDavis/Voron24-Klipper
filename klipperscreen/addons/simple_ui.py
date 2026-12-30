@@ -101,6 +101,8 @@ def init(screen):
     original_bar = screen.base_panel.update_action_bar
     packing = {child: screen.base_panel.action_bar.query_child_packing(child)
                for child in screen.base_panel.action_bar.get_children()}
+    expansion = {child: (child.get_hexpand(), child.get_hexpand_set(), child.get_vexpand(), child.get_vexpand_set())
+                 for child in packing}
     for name in ("back", "home"):
         screen.base_panel.control[name].set_no_show_all(True)
 
@@ -112,6 +114,10 @@ def init(screen):
     def action_bar():
         original_bar()
         for child, original in packing.items():
+            child.set_hexpand(False if controller.mode == "simple" else expansion[child][0])
+            child.set_vexpand(False if controller.mode == "simple" else expansion[child][2])
+            child.set_hexpand_set(True if controller.mode == "simple" else expansion[child][1])
+            child.set_vexpand_set(True if controller.mode == "simple" else expansion[child][3])
             if controller.mode == "simple":
                 position = (Gtk.PackType.END if child in (screen.base_panel.control["estop"],
                                                           screen.base_panel.control["shutdown"])

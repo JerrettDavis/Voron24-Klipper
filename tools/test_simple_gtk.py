@@ -118,6 +118,9 @@ class NativeGtkTests(unittest.TestCase):
                     check_controls(child)
         check_controls(panel.body)
         check_controls(self.screen.base_panel.action_bar)
+        for button in self.screen.base_panel.action_bar.get_children():
+            if button.get_mapped():
+                self.assertLessEqual(button.get_allocated_height(), 96, f"{name}: compact Simple rail")
         out = os.environ.get("SIMPLE_UI_PREVIEWS")
         if out:
             Path(out).mkdir(parents=True, exist_ok=True)
@@ -199,11 +202,13 @@ class NativeGtkTests(unittest.TestCase):
             self.assertFalse(base.control["back"].get_visible())
             self.assertFalse(base.control["home"].get_visible())
             self.assertEqual(base.action_bar.query_child_packing(base.control["shutdown"])[3], self.Gtk.PackType.END)
+            self.assertFalse(base.control["shutdown"].get_vexpand())
             self.screen.simple_ui.mode = "advanced"
             base.update_action_bar()
             self.assertTrue(base.control["back"].get_visible())
             self.assertTrue(base.control["home"].get_visible())
             self.assertEqual(base.action_bar.query_child_packing(base.control["shutdown"])[3], self.Gtk.PackType.START)
+            self.assertTrue(base.control["shutdown"].get_vexpand())
         self.render(panel, "simple_home_navigation", verify)
 
     def test_prepare_rechecks_state_after_confirmation(self):
