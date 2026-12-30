@@ -101,6 +101,14 @@ job; no new print was started to take these images.
 
 ![Simple home](screen-ux/home.png)
 
+**Machine**
+
+![Machine controls](screen-ux/machine.png)
+
+**Files (native browser)**
+
+![Native file browser](screen-ux/files.png)
+
 **Completed print**
 
 ![Completed print](screen-ux/completed-print.png)
