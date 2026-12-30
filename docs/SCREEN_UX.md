@@ -80,6 +80,8 @@ The other three original themes use this same visual system with soft apricot, s
 Two returning reviewers judged the refresh genuinely more modern. The usability review identified that bare-text
 secondary controls were too easy to mistake for captions; they now retain quiet tonal containers, including Cancel
 and the sidebar mode switch. Supporting text is slightly larger, and disabled controls retain distinct dimmed states.
+The follow-up usability review found no remaining deployment blocker in the revised home, paused and filament previews.
+These were static design reviews, not a new live runout/recovery cycle.
 
 This is a presentation change: Simple/Advanced switching, native confirmations, fault recovery, Spoolman assignments
 and printer macros retain their existing behavior. Stock appearance and full native Advanced controls remain available.
