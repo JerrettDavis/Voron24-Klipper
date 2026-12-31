@@ -138,7 +138,10 @@
   "PolyLite ABS @Voron24"
  ],
  "bed_exclude_area": [
-  "0x0"
+        "90x0",
+        "250x0",
+        "250x40",
+        "90x40"
  ],
  "layer_change_gcode": ";LAYER_CHANGE\n;Z:{layer_z}\n;HEIGHT:{layer_height}\nSET_PRINT_STATS_INFO CURRENT_LAYER={layer_num + 1}",
  "scan_first_layer": "0",

@@ -4,3 +4,4 @@
 *.conf text eol=lf
 *.md text eol=lf
 .mmu_config text eol=lf
+tools/system/libcamera-hello text eol=lf

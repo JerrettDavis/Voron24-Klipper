@@ -5,7 +5,7 @@ Run ON THE PRINTER'S PI (printer idle, X/Y/Z homed, toolhead at the bed centre, 
 Z is parked at 30 mm so nothing can touch the bed.
 
 For each acceleration step the toolhead runs a fast loop over the QGL/mesh corner area
-(50,25 -> 50,275 -> 300,275 -> 300,25) --loops times at --speed mm/s, returns to the centre, and then the
+(50,40 -> 50,275 -> 300,275 -> 300,40) --loops times at --speed mm/s, returns to the centre, and then the
 same "travel from centre to wall" check used by tune_homing_speed.py is applied: if the motors skipped
 steps during the fast moves, the physical position is not where Klipper thinks it is and the measured
 homing travel differs from the expected 170.00 mm.  The webcam centroid check is applied too.
@@ -21,7 +21,7 @@ import time
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import tune_homing_speed as t  # noqa: E402
 
-CORNERS = [(50, 25), (50, 275), (300, 275), (300, 25)]
+CORNERS = [(50, 40), (50, 275), (300, 275), (300, 40)]
 
 
 def pattern(speed, accel, loops):

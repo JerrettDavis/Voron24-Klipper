@@ -133,7 +133,11 @@ else
 fi
 
 hdr "Calibration wizards"
-if "$CFG/tools/install-extras.sh" --check; then ok "Klipper modules and KlipperScreen page match the repo"; else bad "installed modules differ from the repo (run tools/install-extras.sh, then restart the klipper service)"; fi
+if "$CFG/tools/install-extras.sh" --check; then
+  ok "modules, KlipperScreen pages and complete themes match the repo"
+else
+  bad "installed extras differ from the repo (run tools/install-extras.sh; restart only affected services when idle)"
+fi
 last=$(grep -E '^\[include ' "$CFG/printer.cfg" | tail -1)
 if [ "$last" = "[include calibration_saved.cfg]" ]; then ok "calibration_saved.cfg is the last include"; else bad "calibration_saved.cfg must be the last include in printer.cfg (now: $last)"; fi
 wiz=$(mr_get "/printer/objects/query?cal_wizard=warning,state") || wiz=""
@@ -179,7 +183,7 @@ import sys, json
 print(len(json.loads(sys.argv[1])["result"]["webcams"]))
 PY
 )
-if [ "${n:-0}" -ge 1 ]; then ok "Moonraker has $n webcam(s) registered"; else bad "no webcam registered in Moonraker ([webcam printer] in moonraker.conf)"; fi
+if [ "${n:-0}" -ge 1 ]; then ok "Moonraker has $n webcam(s) registered"; else bad "no webcam registered in Moonraker ([webcam ir] in moonraker.conf)"; fi
 tmp=$(mktemp)
 code=$(curl -s -m 10 -o "$tmp" -w '%{http_code} %{content_type}' "http://127.0.0.1/webcam/?action=snapshot")
 case "$code" in
@@ -188,7 +192,9 @@ case "$code" in
 esac
 rm -f "$tmp"
 dev=$(sed -n 's/^device:[[:space:]]*\([^[:space:]#]*\).*/\1/p' "$CFG/crowsnest.conf" | head -1)
-if [ -n "$dev" ] && [ -e "$dev" ]; then ok "camera device $dev exists"; else bad "camera device '$dev' not found"; fi
+# a camera on the Pi's camera connector is named by its device-tree path (/base/soc/...), not by a file in /dev
+node=$dev; case "$dev" in /base/*) node=/proc/device-tree${dev#/base} ;; esac
+if [ -n "$dev" ] && [ -e "$node" ]; then ok "camera device $dev exists"; else bad "camera device '$dev' not found"; fi
 
 hdr "Summary"
 printf '  %d ok, %d warn, %d fail\n' "$pass" "$warn" "$fail"

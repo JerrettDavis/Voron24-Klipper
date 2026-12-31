@@ -44,6 +44,8 @@ class Clip(Gtk.EventBox):
             self.connect("button-release-event", lambda *a: tapped(name))
         self.process, self.timer, self.at, self.closed = None, None, 0, False
         self.frames, self.complete = self.kept.get(self.key), True
+        settings = Gtk.Settings.get_default()
+        play = play and (settings is None or settings.get_property("gtk-enable-animations"))
         if play and self.frames is None and clip_file(name, "mp4"):
             self.frames, self.complete = [], False
             threading.Thread(target=self.decode, args=(clip_file(name, "mp4"),), daemon=True).start()

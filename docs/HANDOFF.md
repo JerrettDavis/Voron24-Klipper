@@ -15,7 +15,7 @@ Read `README.md` first (full hardware, layout, ordered calibration plan). This f
 - Z homes at bed centre with TAP; user confirmed physically that Z=0 is correct. TAP PROBE_ACCURACY std-dev ≈ 0.001 mm at 5–20 mm/s.
 - QGL: 31 s / 2 passes (was 142 s) after `retry_tolerance 0.0125`, `horizontal_move_z 8`, probe `speed 10`, speed 400. Bed mesh 9×9: 224 s cold (range 0.15 mm cold, never re-run hot). Details in README.
 - Travel accel was tested to 8000 mm/s² (max_accel) with `tools/tune_travel_accel.py` (10000 gave a 0.76 mm discrepancy). Travel is speed-capped (400), not accel-capped.
-- Camera: Logitech Brio 100, crowsnest → `/webcam/`, registered in Moonraker (`[webcam printer]`), 1280×720.
+- Camera (updated 2026-12-30): OV5647 IR camera on the Pi's camera connector, crowsnest → `/webcam/`, `[webcam ir]`. The Brio was removed. See README "Camera".
 - Caselight + status LEDs turn on at every Klipper start (`caselight_on_at_startup: True`).
 - Phase-0 read-only checks done at 22:02: all temps sane (bed 24 °C, hotend 25.6 °C, chamber 23.5 °C, MCUs 30–46 °C), ADXL345 on the SB2040 returns data, extruder TMC2209 answers (IOIN version 0x21), `QUERY_PROBE` = open.
 

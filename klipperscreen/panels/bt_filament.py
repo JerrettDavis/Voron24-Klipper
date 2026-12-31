@@ -26,6 +26,7 @@ class Panel(LanePanel):
     def __init__(self, screen, title, **kwargs):
         super().__init__(screen, title or "Filament", **kwargs)
         self.choosing = None        # gate whose spool is being chosen
+        self.one_lane = False       # opened for one lane by another page, to which it then returns
         self.only = None            # material shown in the list
         self.failed = False
         self.asked_spools = False
@@ -66,8 +67,14 @@ class Panel(LanePanel):
         self.show_page(gate)
         self.read_spools()          # the weights change, and new spools may have been added
 
+    def deactivate(self):
+        if self.one_lane:
+            self.title = "Filament"     # or the lane's name would head the page for all lanes next time
+        self.one_lane = False
+        super().deactivate()
+
     def back(self):
-        if self.choosing is None:
+        if self.choosing is None or self.one_lane:
             return False
         self.show_page(None)
         return True
@@ -177,3 +184,5 @@ class Panel(LanePanel):
             return
         self.run(f"SPOOL_SET GATE={self.choosing} SPOOLID={spool_id}")
         self.show_page(None)
+        if self.one_lane:
+            self._screen._menu_go_back()
