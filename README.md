@@ -17,7 +17,7 @@ Klipper configuration, restore tooling and the full bring-up/calibration checkli
 | Filament cutter | [Filametrix](https://github.com/sorted01/Filametrix) toolhead cutter (blade on the Stealthburner, pressed by a depressor pin on the gantry/frame) — via Happy Hare's built-in `_MMU_CUT_TIP` |
 | Host | Raspberry Pi (`voron24`), Raspberry Pi OS Bookworm, CAN via USB-CAN adapter (`can0`, 1 Mbit) |
 | Config framework | [Klippain](https://github.com/Frix-x/klippain) (pinned in `.VERSION`) + [Happy Hare](https://github.com/moggieuk/Happy-Hare) v4 |
-| Camera | Logitech Brio 100 (USB) → Crowsnest/ustreamer → Mainsail |
+| Camera | OV5647 IR camera (Pi camera connector) → Crowsnest/camera-streamer → Mainsail |
 
 > **State as of 2026-12-28:** 25 of the 32 setup steps are done; KlipperScreen > Calibrate shows each with its date and result.
 > Open: gear distance of gates 1-11, lane switches, feeder distance, print temperature, highest flow, retraction, vibration baseline.
@@ -51,8 +51,8 @@ This repo **is** `~/printer_data/config` on the Pi (`origin` = `JerrettDavis/vor
 | `overrides.cfg` | Per-machine tuning: PIDs, SGTHRS, probe z_offset, input shaper, extruder rotation_distance, fans | yes |
 | `calibration_saved.cfg` | Results of the calibration wizards. Last include, wins over `overrides.cfg` | machine-written |
 | `variables.cfg` | Klippain macro variables (park positions, soak, MMU start/end behaviour). Currently stock template | yes |
-| `moonraker.conf` | Moonraker incl. update manager, `[mmu_server]`, `[webcam printer]` | yes |
-| `crowsnest.conf` | Camera stream (device by stable `/dev/v4l/by-id/…` path) | yes |
+| `moonraker.conf` | Moonraker incl. update manager, `[mmu_server]`, `[webcam ir]` | yes |
+| `crowsnest.conf` | Camera stream (device by its device-tree path) | yes |
 | `mmu/base/mmu_hardware_unit0.cfg` | Happy Hare hardware: MCU `unit0`, steppers, TMC, servo, encoder | yes (see warning) |
 | `mmu/base/mmu_parameters_unit0.cfg`, `mmu_macro_vars.cfg`, `mmu.cfg` | Happy Hare behaviour (speeds, homing, sync, toolhead dims, macros) | yes |
 | `mmu/.mmu_config` | Happy Hare installer's saved answers (Kconfig). Hand-synced with the files above | careful |
@@ -121,7 +121,7 @@ Tick them off as you go; the calibration sections reference them.
 - [x] **MMU stepper settings were ERCF v3.0 defaults on a v2.0 unit** (gear 1:1 / 0.8 A, selector 0.7 A; `.mmu_config` also said 3.0 / 8 gates). Set to HH's ERCF v2.0 defaults: gear ratio **80:20**, gear **0.5 A** (hold 0.1), selector **0.4 A**; `.mmu_config` synced (v2.0, 12 gates).
   *If the gear behaves weakly/loudly, the 80:20 ratio is the first thing to check against your actual gear set.*
 - [x] **Pre-gate sensors** configured on pins where nothing is wired → removed (empty pins). Re-enable only if you add sensors (gates 0–7 max).
-- [x] **Camera**: now by stable by-id path, 1280×720 MJPG @ 15 fps, registered in Moonraker (`[webcam printer]`).
+- [x] **Camera**: IR camera on the Pi's camera connector, 1296×972 @ 15 fps, registered in Moonraker (`[webcam ir]`).
 - [x] **Octopus firmware was older (`v0.12.0-93`)** — reflashed over USB-DFU to `v0.13.0-697` on 2026-10-12; all three MCUs now match the host.
 - [x] **Servo angles** Done 2026-10-13: up 132 / down 90 / move 128, tuned by hand. Before that: (`mmu_parameters_unit0.cfg`: up 160 / down 30 / move 130) are *not* HH's ERCF defaults (30 / 100 / 50 in `.mmu_config`). They only apply until you calibrate with `MMU_SERVO`; verify direction/travel **with no filament and the selector clear** before anything else.
 - [x] **Stale MMU state in `save_variables.cfg`** Done 2026-10-14: all gates measured by hand. Before that: stale state from earlier experiments (selector offsets, bypass offset 273.7, statistics). Treat as uncalibrated: step 4.2 resets and redoes the selector.
@@ -329,14 +329,16 @@ Snapshot: `tools/backup-calibration.sh --push "chore: MMU calibration"`.
 
 ## Camera
 
-* Hardware: Logitech Brio 100 on the Pi's USB. Crowsnest runs `ustreamer`, nginx proxies it at `/webcam/`.
-* `crowsnest.conf [cam 1]`: device `/dev/v4l/by-id/usb-046d_Brio_100_2502APELK228-video-index0` (stable across reboots; `index0` is the capture node), `1280x720` MJPG, `15 fps`, port `8080`.
-* `moonraker.conf [webcam printer]`: `mjpegstreamer`, stream `/webcam/?action=stream`, snapshot `/webcam/?action=snapshot`, 16:9 — appears automatically in Mainsail (Settings → Webcams shows it as config-sourced).
-* Verified: snapshot `1280x720`, HTTP 200. Test: `curl -s -o /tmp/s.jpg -w '%{http_code}\n' http://voron24.jerrettdavis.com/webcam/?action=snapshot`.
-* The Brio 100 also does 1920×1080 MJPG; raise `resolution:` if the Pi CPU allows. Flip/rotate in Mainsail's webcam settings (or `rotation:`/`flip_*:` in the Moonraker section).
-* If the stream dies: `sudo journalctl -u crowsnest -n 50`; `v4l2-ctl --list-devices`; replug USB; `sudo systemctl restart crowsnest`.
-* **Viewing angle:** the camera is a bird's-eye view of the bed, so it shows X/Y motion well but **cannot judge Z height or nozzle-to-bed gap**. Don't use it to confirm Z; use `QUERY_PROBE`/TAP and paper/feeler checks. (Z=0 was confirmed physically at the machine on 2026-10-12 — still re-run Phase 2.4 after any TAP/nozzle change.) It is good for watching the cutter run, tool changes and first-layer progress remotely.
-* Timelapse (`moonraker-timelapse` is present on the Pi) can reuse the same snapshot URL; not enabled in this config yet.
+**Keep-out zone (measured 2026-12-31):** the camera sits low at the front. With the nozzle at X175, Y30 is just a hair away; at X90 and X250 the whole bed depth is reachable. The bed mesh and QGL points start at Y40, and the slicer profile excludes X90-250 Y0-40. Not protected: jogging by hand, travel moves that cross the front from one side to the other below Y40, and old sliced files. Re-measure if the camera moves. `camera_keepout.cfg` makes homing go to the back (Y) first and brings the cutter approach in from behind. If a cut is interrupted, homing refuses until you push the head right and back and run `CLEAR_CUT_FLAG`. `[z_memory]` remembers the last real Z height: if the gantry was near the top within 10 minutes, homing skips its lift, and if that record is older, homing stops until you check for room and run `Z_MEMORY_FORGET`.
+
+* Hardware: OV5647 IR camera on the Pi's camera connector, inside the chamber, looking across the bed. Crowsnest runs `camera-streamer`, nginx proxies it at `/webcam/`. It replaced the USB Logitech Brio 100 (removed 2026-12-30).
+* `crowsnest.conf [cam 1]`: device `/base/soc/i2c0mux/i2c@1/ov5647@36`, `1296x972`, `15 fps`, port `8080`. Snapshots and the stream are 1280×960.
+* `moonraker.conf [webcam ir]`: `mjpegstreamer`, stream `/webcam/?action=stream`, snapshot `/webcam/?action=snapshot`, 4:3. Mainsail takes it from there; so does any other client that asks Moonraker for its webcams.
+* **crowsnest 4.1 needs a wrapper to find it:** it calls `libcamera-hello`, which Raspberry Pi OS renamed `rpicam-hello`. `tools/install-extras.sh` installs `tools/system/libcamera-hello` to `~/.local/lib/crowsnest-compat` and puts that folder on crowsnest's `PATH` in `~/printer_data/systemd/crowsnest.env`. Without it crowsnest reports `No usable Devices Found`.
+* After crowsnest starts, the first snapshot is black and the second dim while exposure settles. Later ones are normal.
+* Test: `curl -s -o /tmp/s.jpg -w '%{http_code}\n' http://<printer>/webcam/?action=snapshot`.
+* If the stream dies: `sudo journalctl -u crowsnest -n 50`; `rpicam-hello --list-cameras` (nothing listed: reseat the ribbon cable with the Pi off); `sudo systemctl restart crowsnest`.
+* **Viewing angle:** a low view across the bed. It is good for watching first layers, the toolhead and spaghetti, but do not use it to judge the nozzle gap (use `QUERY_PROBE`/TAP and feeler checks). The camera check in `tools/tune_homing_speed.py` was made for the old overhead view and the teal art on the back panel is now in frame, so **do not trust that check** until it has been reworked.
 
 ---
 
@@ -365,7 +367,7 @@ Printer profile for the MMU: single extruder, multi-material **tool change G-cod
 ```
 
 Checks: services, `can0` (up, 1 Mbit), all three MCUs + firmware vs host, Klipper `ready`, Happy Hare enabled & 12 gates,
-Klippain symlinks/checkout clean, which `save_variables` file is live, webcam registered + snapshot returns a 1280×720 JPEG. Exit 1 on any `FAIL`.
+Klippain symlinks/checkout clean, which `save_variables` file is live, webcam registered + snapshot returns a JPEG. Exit 1 on any `FAIL`.
 
 ### Making config changes
 
@@ -424,7 +426,7 @@ The printer explains most problems itself: KlipperScreen > Calibrate, or `PRINTE
 | MMU `Selector is NOT HOMED` / lost position | `MMU_HOME` (filament out of the selector path first); if offsets are wrong re-run 4.2 |
 | Grinding at gate / encoder doesn't count | Servo angles (`MMU_SERVO`), encoder wiring (`^PA1`), `MMU_CALIBRATE_ENCODER` |
 | HH config values revert after an update | The installer re-rendered from `.mmu_config`; `git diff` and restore |
-| `Printer is ready` but no webcam | `crowsnest` journal; device path; `/server/webcams/list` should list `printer` |
+| `Printer is ready` but no webcam | `crowsnest` journal; device path; `/server/webcams/list` should list `ir` |
 | Klipper `Config error` after editing | `sudo journalctl -u klipper -n 50` / Mainsail error; `git diff`; `git checkout -- <file>` |
 
 Useful commands: `MMU_STATUS`, `MMU_STATS`, `MMU_SENSORS`, `MMU_GATE_MAP`, `MMU_REMAP_TTG`, `MMU_RECOVER`, `MMU_MOTORS_OFF`, `MMU_UNLOCK`, `MMU_HELP`.

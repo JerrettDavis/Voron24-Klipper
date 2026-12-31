@@ -68,5 +68,21 @@ if [ -d "$PANELS" ]; then
 else
   echo "KlipperScreen not found at $PANELS, skipped its page"
 fi
+# crowsnest 4.1 looks for libcamera-hello to find a camera on the Pi's camera connector; Raspberry Pi OS now calls it rpicam-hello.
+SHIM="${SHIM:-$HOME/.local/lib/crowsnest-compat}"
+CNENV="${CNENV:-$HOME/printer_data/systemd/crowsnest.env}"
+if [ -f "$CNENV" ] && command -v rpicam-hello >/dev/null && ! [ -e /usr/bin/libcamera-hello ]; then
+  put "$CFG/tools/system/libcamera-hello" "$SHIM"
+  [ "$check" = 1 ] || chmod +x "$SHIM/libcamera-hello"
+  if ! grep -q "^PATH=.*$SHIM" "$CNENV"; then
+    differs=1
+    if [ "$check" = 1 ]; then echo "         differs: $CNENV"
+    else
+      [ -z "$(tail -c1 "$CNENV")" ] || echo >> "$CNENV"
+      echo "PATH=$SHIM:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin" >> "$CNENV"
+      echo "updated $CNENV"
+    fi
+  fi
+fi
 for f in "$CFG"/media/guides/*; do [ -f "$f" ] && put "$f" "$GUIDES"; done
 [ "$check" = 0 ] || [ "$differs" = 0 ]
