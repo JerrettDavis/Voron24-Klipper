@@ -25,7 +25,9 @@ firmware/*.old
 # Tool caches, third-party manuals and slicer logs
 .scratch/
 .serena/
-.theme/
+.theme/*
+# Mainsail reads its "Guides" sidebar link from here
+!.theme/navi.json
 /0*.log
 
 # Per-screen UI mode; still included in known-good config archives.
