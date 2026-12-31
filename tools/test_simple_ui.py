@@ -39,13 +39,17 @@ class SimpleStateTests(unittest.TestCase):
         self.assertIn("cool", completion_hint({"heater_bed": {"temperature": 46, "target": 0}}))
 
     def test_manual_pause_and_locked_filament_pause_have_different_recovery(self):
-        status = {"print_stats": {"state": "paused"}, "mmu": {"is_locked": False, "runout": False, "action": "Idle"}}
+        status = {"print_stats": {"state": "paused"}, "mmu": {"is_locked": False, "runout": False, "action": "Idle", "filament": "Loaded"}}
         self.assertFalse(pause_needs_recovery(status))
         self.assertEqual(attention(status), "")
         self.assertTrue(pause_needs_recovery({**status, "mmu": {"is_locked": True}}))
         self.assertFalse(can_resume_recovered({**status, "mmu": {}}))
         self.assertFalse(can_resume_recovered({**status, "mmu": {"is_locked": True, "runout": False, "action": "Idle"}}))
         self.assertTrue(can_resume_recovered(status))
+        v4 = {**status["mmu"], "is_locked": True, "runout": True, "operation": "pause"}
+        self.assertTrue(can_resume_recovered({**status, "mmu": {**v4, "print_state": "paused"}}))
+        self.assertFalse(can_resume_recovered({**status, "mmu": {**v4, "print_state": "pause_locked"}}))
+        self.assertFalse(can_resume_recovered({**status, "mmu": {**status["mmu"], "filament": "Unloaded"}}))
 
     def test_unknown_filament_is_not_invented(self):
         for gate in (-1, None, "0", True, 12):
@@ -162,11 +166,10 @@ class ModeTests(unittest.TestCase):
         controller.paused()
         self.screen.state_paused.assert_called_once()
 
-    def test_navigation_uses_native_sections_without_printer_commands(self):
+    def test_navigation_opens_each_section_without_printer_commands(self):
         controller = Controller(self.screen, self.path)
-        for view, panel, title in (("machine", "simple_prepare", "Machine"), ("files", "gcodes", "Files"),
-                                   ("filament", "simple_filament", "Filament"),
-                                   ("settings", "simple_settings", "Settings")):
+        for view, panel, title in (("control", "simple_control", "Control"), ("files", "gcodes", "Files"),
+                                   ("filament", "simple_filament", "Filament"), ("more", "simple_more", "More")):
             with self.subTest(view=view):
                 self.screen.show_panel.reset_mock()
                 controller.navigate(view)
@@ -175,27 +178,35 @@ class ModeTests(unittest.TestCase):
         self.screen._ws.send_method.assert_not_called()
         self.screen._send_action.assert_not_called()
 
-    def test_navigation_preserves_active_job_root_and_advanced_recovery(self):
+    def test_files_stay_closed_while_a_print_could_be_overwritten(self):
         controller = Controller(self.screen, self.path)
-        for state in ("printing", "paused", "error"):
+        for state in ("printing", "paused"):
             with self.subTest(state=state):
                 self.screen.printer.data["print_stats"]["state"] = state
                 self.screen.show_panel.reset_mock()
+                self.screen.show_popup_message.reset_mock()
                 controller.navigate("files")
+                self.screen.show_panel.assert_not_called()
+                self.screen.show_popup_message.assert_called_once()
+                controller.navigate("control")
                 self.assertEqual(self.screen.show_panel.call_args_list[0].args, ("job_status",))
-                self.assertTrue(self.screen.show_panel.call_args_list[0].kwargs["remove_all"])
-        with patch.object(controller, "set_mode") as mode:
-            controller.navigate("advanced")
-            mode.assert_called_once_with("advanced")
-        self.screen._ws.send_method.assert_not_called()
+
+    def test_rail_never_covers_the_restart_page(self):
+        controller = Controller(self.screen, self.path)
+        self.screen._cur_panels = ["splash_screen"]
+        controller.navigate("home")
+        self.screen._cur_panels = ["main_menu"]
+        self.screen.printer.state = "shutdown"
+        controller.navigate("control")
+        self.screen.show_panel.assert_not_called()
 
     def test_active_view_follows_section_ancestry_and_back_navigation(self):
         controller = Controller(self.screen, self.path)
-        for panels, view in ((["job_status"], "home"),
-                             (["main_menu", "simple_prepare", "temperature"], "machine"),
+        for panels, view in ((["job_status"], "home"), (["job_status", "fine_tune"], "home"),
+                             (["main_menu", "simple_control", "temperature"], "control"),
                              (["main_menu", "gcodes", "print"], "files"),
-                             (["main_menu", "simple_filament", "bt_lanes"], "filament"),
-                             (["main_menu", "simple_settings", "settings"], "settings")):
+                             (["main_menu", "simple_filament", "bt_filament"], "filament"),
+                             (["main_menu", "simple_more", "settings"], "more")):
             with self.subTest(panels=panels):
                 self.screen._cur_panels = panels
                 self.assertEqual(controller.current_view(), view)

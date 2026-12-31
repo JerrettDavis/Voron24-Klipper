@@ -1,24 +1,22 @@
-.simple-ui { padding: 8px 12px; }
+/* Sizes and spacing of the everyday pages and rail; colours live in the theme. */
+.simple-ui { padding: 0 8px 8px 8px; }
 .simple-ui label { font-size: 16px; }
-.simple-ui .simple-title { font-size: 26px; font-weight: 600; }
-.simple-ui .simple-button-title { font-size: 20px; font-weight: 600; }
-.simple-ui .simple-muted { font-size: 15px; }
-.simple-ui .simple-progress-number { font-size: 32px; font-weight: 600; }
-.simple-ui .simple-temperature-value { font-size: 19px; }
-.simple-ui button { margin: 0; padding: 8px 12px; min-height: 48px; }
-.simple-ui button.simple-primary { border-width: 1px; }
-.simple-ui button.simple-primary label { font-size: 22px; font-weight: 600; }
-.simple-ui button.simple-primary .simple-muted { font-size: 15px; font-weight: 400; }
-.simple-ui button.simple-temperature { padding: 4px 10px; min-height: 40px; }
-.simple-ui button.simple-temperature .simple-button-title { font-size: 14px; font-weight: 400; }
-.simple-ui button.simple-temperature .simple-temperature-value { font-size: 19px; }
-.simple-ui .simple-alert { padding: 6px; font-size: 16px; font-weight: 600; }
-.simple-ui progressbar trough { min-height: 8px; }
-.simple-ui progressbar progress { min-height: 8px; }
-.simple-ui .simple-status { padding: 8px; }
+.simple-ui label.simple-small { font-size: 15px; }
+.simple-ui label.simple-muted { font-size: 16px; font-weight: 400; }
+.simple-ui label.simple-muted.simple-small { font-size: 14px; }
+.simple-ui label.simple-button-title { font-size: 17px; font-weight: 500; }
+.simple-ui label.simple-state { font-size: 24px; font-weight: 600; }
+.simple-ui label.simple-progress-number { font-size: 52px; font-weight: 600; font-feature-settings: "tnum"; }
+.simple-ui label.simple-temperature-value { font-size: 28px; font-weight: 500; font-feature-settings: "tnum"; }
+.simple-ui label.simple-section { padding-top: 16px; }
+.simple-ui label.simple-alert { padding: 8px 12px; font-size: 16px; font-weight: 600; }
+.simple-ui button { margin: 3px; padding: 6px 10px; min-height: 48px; }
+.simple-ui button.simple-quiet { padding: 2px 6px; }
+.title_bar.simple-titlebar label { font-size: 17px; font-weight: 600; }
 .simple-mode-toggle { min-height: 48px; padding: 4px; }
-.simple-mode-toggle label { font-size: 14px; font-weight: 600; }
-.simple-sidebar button { min-height: 42px; padding: 2px; margin: 0 4px; border-width: 1px; }
-.simple-sidebar button.simple-nav { border-left-width: 2px; border-right-width: 2px; }
-.simple-sidebar button.simple-nav label { font-size: 12px; font-weight: 400; }
-.simple-sidebar button.simple-nav:checked label { font-weight: 600; }
+.simple-mode-toggle label { font-size: 14px; font-weight: 500; }
+.simple-sidebar button.simple-nav { min-height: 48px; padding: 3px 0 1px 0; margin: 0 6px; border: 1px solid transparent; }
+.simple-sidebar button.simple-nav label { font-size: 14px; font-weight: 500; }
+.simple-sidebar button { min-height: 44px; margin-top: 0; margin-bottom: 0; }
+.simple-ui button:disabled label.simple-muted { color: #8a8a92; }
+.simple-ui button.simple-chosen:focus { border-color: @accent; }

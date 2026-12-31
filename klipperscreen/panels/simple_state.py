@@ -48,11 +48,18 @@ def pause_needs_recovery(status):
         or mmu.get("reason_for_pause") or stats.get("message"))
 
 
+def mmu_locked(mmu):
+    """Before MMU_UNLOCK. Happy Hare v4's is_locked stays true until the print resumes, so its print_state decides."""
+    state = mmu.get("print_state")
+    return state == "pause_locked" if state else mmu.get("is_locked") is not False
+
+
 def can_resume_recovered(status):
+    # "operation" and "runout" also stay set until the resume itself, so they cannot be waited for.
     mmu = status.get("mmu") or {}
     return (status.get("print_stats", {}).get("state") == "paused"
-            and mmu.get("is_locked") is False and mmu.get("runout") is False
-            and mmu.get("action") == "Idle" and not mmu.get("operation"))
+            and not mmu_locked(mmu) and mmu.get("action") == "Idle"
+            and mmu.get("filament") == "Loaded")      # an unlock alone proves nothing is in the nozzle
 
 
 def selected_filament(mmu):
@@ -78,7 +85,7 @@ def selected_filament(mmu):
     nozzle = {"Loaded": "Nozzle loaded", "Unloaded": "Nozzle empty"}.get(
         mmu.get("filament"), "Nozzle state unknown")
     return {"gate": gate, "name": name or ("Assigned filament" if assigned else "No spool assigned"),
-            "details": " / ".join(details), "color": color if re.fullmatch("[0-9a-fA-F]{6}", color) else None,
+            "details": ", ".join(details), "color": color if re.fullmatch("[0-9a-fA-F]{6}", color) else None,
             "nozzle": nozzle, "spool_id": spool if assigned else None,
             "auto_load": assigned and at("gate_status", -1) in (1, 2)
             and mmu.get("filament") == "Unloaded"}

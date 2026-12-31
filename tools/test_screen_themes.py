@@ -34,7 +34,9 @@ class ScreenThemes(unittest.TestCase):
             hook.write_text("def _load_addons(self):\n    pass\n")
             env = {**os.environ, "CFG": str(cfg), "KLIPPER": str(root / "klipper"),
                    "MOONRAKER": str(root / "moonraker"), "KLIPPERSCREEN": str(root / "screen"),
-                   "GUIDES": str(root / "guides")}
+                   "GUIDES": str(root / "guides"), "FONTS": str(root / "fonts"),
+                   # The camera shim step reads real files under $HOME unless these point into the fixture.
+                   "SHIM": str(root / "shim"), "CNENV": str(root / "crowsnest.env")}
             command = ["bash", str(ROOT / "tools/install-extras.sh")]
             result = subprocess.run(command, env=env, capture_output=True, text=True)
             self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
@@ -59,13 +61,15 @@ class ScreenThemes(unittest.TestCase):
     def test_readable_text_and_semantic_states(self):
         for name, theme in THEMES.items():
             with self.subTest(theme=name):
-                for background in ("bg", "surface", "active"):
-                    for foreground in ("text", "muted"):
+                for background in ("bg", "rail", "surface", "raised"):
+                    for foreground in ("text", "muted", "nozzle", "bed", "chamber"):
                         self.assertGreaterEqual(contrast(COLORS[foreground], theme[background]), 4.5)
-                self.assertGreaterEqual(contrast(theme["primary"], theme["surface"]), 4.5)
-                self.assertGreaterEqual(contrast(theme["bg"], theme["primary"]), 4.5)
-        for state in ("success", "warning", "error"):
-            self.assertGreaterEqual(contrast(COLORS[state], COLORS[state + "-bg"]), 4.5)
+                for background in ("action", "action-press"):
+                    self.assertGreaterEqual(contrast(COLORS["action-text"], theme[background]), 4.5)
+                # Focus and the chosen state are marks, not text.
+                self.assertGreaterEqual(contrast(theme["accent"], theme["surface"]), 3)
+                for state in ("success", "warning", "error"):
+                    self.assertGreaterEqual(contrast(COLORS[state], COLORS[state + "-bg"]), 4.5)
 
     def test_native_theme_package_and_tool_icons(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -76,13 +80,12 @@ class ScreenThemes(unittest.TestCase):
                     self.assertTrue(config["graph_colors"]["extruder"]["colors"])
                     for icon in (folder / "images").glob("*.svg"):
                         root = ET.parse(icon).getroot()
-                        self.assertEqual(root.attrib["viewBox"], "0 0 64 64")
+                        self.assertEqual(root.attrib["viewBox"], "0 0 24 24", icon.name)
                     for tool in range(12):
                         self.assertIn(f">{tool}</text>", (folder / "images" / f"extruder-{tool}.svg").read_text())
-                    for icon in ("printer", "spool"):
-                        action = ET.parse(folder / "images" / f"{icon}-action.svg").getroot()
-                        self.assertEqual(action[0].attrib["stroke"], THEMES[folder.name]["bg"])
-                    css = (folder / "style.css").read_text()
+                    for icon in ("control", "more", "monitor", "shaper", "classic", "spool"):
+                        self.assertTrue((folder / "images" / f"{icon}.svg").is_file(), icon)
+                    css = (folder / "style.css").read_text(encoding="utf-8")
                     for token in ("RADIUS", "EDGE", "SHADOW"):
                         self.assertNotIn(token, css)
                     for selector in (".dialog", ".message_popup_warning", ".screensaver", "entry", "menuitem"):

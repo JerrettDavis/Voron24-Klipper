@@ -4,50 +4,40 @@ from panels.simple_core import SimplePanel
 
 
 class Panel(SimplePanel):
+    """Shown once: what is where, and whether the two things the screen depends on are connected."""
+
     def __init__(self, screen, title, items=None):
         super().__init__(screen, "Welcome")
-        self.body.pack_start(self.label("A simpler way to print", "simple-title"), False, False, 0)
-        self.body.pack_start(self.label("Everyday tasks up front. Full control when you need it.", "simple-muted"),
-                             False, False, 0)
-        connection = Gtk.Box(spacing=8, homogeneous=True)
-        self.connections = {}
-        for name in ("Printer", "Spoolman"):
-            badge = Gtk.Box(spacing=8)
-            badge.get_style_context().add_class("simple-status")
-            icon = self._gtk.Image("info", width=24, height=24)
-            label = self.label("", "simple-muted")
-            badge.pack_start(icon, False, False, 0)
-            badge.pack_start(label, True, True, 0)
-            self.connections[name] = (badge, icon, label)
-            connection.pack_start(badge, True, True, 0)
-        self.body.pack_start(connection, False, False, 0)
-        for title, subtitle, icon in (
-            ("1 / Choose a print", "Browse the files already uploaded from OrcaSlicer.", "printer"),
-            ("2 / Check your filament", "See the actual BoxTurtle lane and Spoolman assignment.", "spool"),
-            ("3 / Let the profile prepare", "Filament loads automatically; macros handle heating and heat soak.", "settings"),
+        intro = self.label("Where things are", "simple-state")
+        self.body.pack_start(intro, False, False, 0)
+        for name, detail, icon in (
+            ("Home", "Print the latest file, watch temperatures, see your lanes", "main"),
+            ("Control and Filament", "Motion, heat and the twelve BoxTurtle lanes", "control"),
+            ("More", "Calibration, system and settings", "more"),
         ):
-            row = Gtk.Box(spacing=12, valign=Gtk.Align.CENTER)
-            row.pack_start(self._gtk.Image(icon, width=40, height=40), False, False, 0)
+            row = Gtk.Box(spacing=16)
+            row.pack_start(self._gtk.Image(icon, width=32, height=32), False, False, 0)
             box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2)
-            box.pack_start(self.label(title, "simple-button-title"), False, False, 0)
-            box.pack_start(self.label(subtitle, "simple-muted"), False, False, 0)
+            box.pack_start(self.label(name, "simple-button-title"), False, False, 0)
+            box.pack_start(self.label(detail, "simple-muted"), False, False, 0)
             row.pack_start(box, True, True, 0)
             self.body.pack_start(row, True, True, 0)
-        actions = Gtk.Box(spacing=8, homogeneous=True)
-        actions.pack_start(self.button("Start simple mode", "", lambda button: screen.simple_ui.set_mode(
-            "simple", onboarded=True), "simple-primary"), True, True, 0)
-        actions.pack_start(self.button("Use advanced controls", "", lambda button: screen.simple_ui.set_mode("advanced")),
-                           True, True, 0)
-        self.body.pack_start(actions, False, False, 0)
+        self.connections = {}
+        for name in ("Printer", "Spoolman"):
+            self.connections[name] = self.label("", "simple-ok")
+            self.body.pack_start(self.connections[name], False, False, 0)
+        start = self.button("Get started", "", lambda button: screen.simple_ui.set_mode("simple", onboarded=True),
+                            "simple-primary")
+        start.set_size_request(-1, 56)
+        self.body.pack_start(start, False, False, 0)
 
     def render(self):
         super().render()
         connected = {"Printer": self.status().get("webhooks", {}).get("state") == "ready",
                      "Spoolman": bool(self._printer.spoolman)}
-        for name, (badge, icon, label) in self.connections.items():
+        for name, label in self.connections.items():
             online = connected[name]
-            context = badge.get_style_context()
-            context.remove_class("simple-ok" if not online else "simple-warning")
-            context.add_class("simple-ok" if online else "simple-warning")
-            icon.set_from_pixbuf(self._gtk.PixbufFromIcon("complete" if online else "warning", 24, 24))
-            self.text(label, f"{name} connected" if online else f"{name} unavailable / Use Advanced")
+            context = label.get_style_context()
+            context.remove_class("simple-ok" if not online else "simple-warn")
+            context.add_class("simple-ok" if online else "simple-warn")
+            self.text(label, f"{name} connected" if online else f"{name} not connected")

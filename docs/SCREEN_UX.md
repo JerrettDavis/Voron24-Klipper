@@ -1,175 +1,103 @@
 # Everyday touchscreen UI
 
-The custom themes are appearances. **Simple mode** changes the actual home, printing, filament, preparation and
-settings workflows, with progressive disclosure instead of graphs, tuning controls and diagnostics on every page.
-**Advanced mode** uses the untouched native KlipperScreen home and job panels and all its existing capabilities.
+A KlipperScreen add-on, a set of panels and four themes for the 800x480 TFT50. KlipperScreen itself is not modified.
+Colours, type and icons are described in [KlipperScreen themes](SCREEN_THEMES.md).
 
-## Everyday flow
+## Layout
 
-- First run introduces file selection, Spoolman assignments and automatic print preparation, with live printer and
-  Spoolman connection indicators.
-- Home has four tasks: **Print**, **Filament**, **Prepare** and **Settings**. Only nozzle, bed and chamber temperatures
-  are shown; auxiliary sensors, graphs and tuning values remain in advanced mode.
-  Print is the single dominant action; preparation is explicitly optional. The persistent left rail has original
-  icons and labels for **Home**, **Machine**, **Files**, **Filament**, **Settings** and **Advanced**, with an active-view
-  indicator. Home returns to current job status while printing or paused; Files reuses the native browser.
-  Machine opens the existing confirmed preparation controls. The six destinations keep the same positions across
-  Simple-mode views. Native Back appears below them inside deeper native panels, and native alerts and the
-  shutdown/emergency-stop control remain available. The safety control stays anchored at the bottom.
-- Print opens the existing native file browser and print confirmation. No second upload, slicing or print-start
-  implementation is introduced. The existing START_PRINT/END_PRINT, heat soak and Happy Hare checks still own the job.
-- The print screen shows the model thumbnail, progress, an explicitly approximate remaining time, layer, selected
-  filament and three temperatures. Preparing, heat soaking, paused, failed, cancelled and complete states are distinct.
-  Pause/resume use native Moonraker print methods; cancel requires confirmation. Errors are visible, not treated as success.
-  Attention states retain the job name and available layer information while prioritizing the reason and recovery
-  actions over the thumbnail. A filament-fault pause names the lane/spool and makes **Fix in Advanced** primary.
-  **Resume after fixing** remains secondary and is unavailable while Happy Hare reports a lock, runout or operation.
-  A normal user pause retains the primary Resume action.
-  Completion gives bed-cooling guidance and a native **Choose another print** action; a failed print offers
-  **Advanced recovery**, without issuing a printer command. Unknown bed temperatures are never described as safe.
-  Cancel is visually subordinate, names the job in its native confirmation, and defaults to **Keep printing**.
-  Missing thumbnails use the native neutral file glyph, never an invented model preview.
-- Filament shows the selected physical lane and its actual Happy Hare gate-map/Spoolman material and colour.
-  Actual colours use a bordered swatch; names stay readable even for black or dark filaments.
-  Blank `active_filament` data never substitutes Generic PLA. Existing BoxTurtle load/unload and Spoolman assignment
-  panels remain the source of truth. Movement controls are disabled during prints.
-  Spool assignment and nozzle state are separate facts. An empty nozzle is normal after END_PRINT; an assigned,
-  available lane explains that the print profile loads it at print start. **Manual load/unload** are optional and
-  also disabled while a filament operation is active.
-- Prepare offers confirmed ABS bed warming (100 C, matching the checked-in ABS profile), homing and heater shutdown.
-  It never starts a print or runs heat soak automatically. Commands are checked again at confirmation time to prevent
-  preparation after a print has started.
-- Settings offers native theme selection and full settings. **Advanced** in the sidebar switches to full native controls;
-  **Simple** returns without restarting services or issuing printer commands.
-  Advanced in the rail is the persistent mode switch; Settings does not duplicate it. Advanced mode restores the
-  native sidebar, with a Simple return control. Switching views closes the keyboard and resets the screen/lock timers,
-  but sends no heater, movement or print commands.
+One rail on the left, the same everywhere: **Home**, **Control**, **Filament**, **Files**, **More**, then Back (only on
+pages below those), the notification bell, and power. Power becomes the emergency stop during a print and on any page
+that can move the machine.
 
-UI mode and completion of the introduction persist independently of the theme, in
-`klipperscreen/ui-state.json` inside the printer configuration. The file is ignored by Git but included in recovery archives.
-Unreadable settings produce a visible warning and select stock advanced controls.
+| Page | What is on it |
+|---|---|
+| Home | Latest file with Print and All files; nozzle, bed and chamber with a 10-minute graph; all 12 lanes and the selected filament |
+| Control | Move, Extrude, Limits; Temperature, Fan, LEDs, Pins; Warm bed for ABS, Home all axes, Cool down (each confirmed) |
+| Filament | The three BoxTurtles as stacked. A tap opens that lane: Change spool, Preload, Eject. Spool library below |
+| Files | KlipperScreen's file browser. Closed while a print is running or paused |
+| More | Calibrate (Guided setup, Probe offset, Bed Mesh, Input Shaper), print tools, system pages |
 
-## Design committee
+While printing, Home is the job page: state, file, thumbnail, percentage, time left, layer, temperatures with graph,
+filament, and Pause, Adjust, Skip object, Cancel. A finished job offers Done, Cool down and Choose another print.
 
-The three-round verdict below applies to the earlier guided-UI revision, not a certification of every subsequent
-visual change.
+The hubs are built from KlipperScreen's own menus, so an entry added to the menu configuration appears on them.
+**Appearance > Classic screen** returns to KlipperScreen's stock screens; **New UI** in the rail comes back.
 
-Three independent reviewers assessed the original actual captures for visual finish, everyday usability and
-documented commercial-printer interaction patterns. Their initial verdict was **a promising prototype, not yet
-commercial-ready**. The agreed refinements were clearer assignment/nozzle language, one dominant home action,
-purposeful original task icons, less distracting navigation, and useful completion/recovery guidance.
-The revised implementation addresses those gaps without altering the native Advanced panels or copying vendor assets.
+## Recovering a paused print
 
-After three rounds, the committee found **no remaining critical Simple-mode design defects**. The visual reviewer
-judged it commercially credible and visually ready; the usability reviewer judged it a commercially credible beta
-for this known machine. Final refinements retained paused-job context, made fault recovery primary and cancellation
-subordinate, and verified the native confirmation's Keep printing default. Its message is centered for better balance.
-These are design judgments, not production certification: navigation and mode persistence were exercised on the device,
-but a new live print/pause/runout/recovery cycle was not performed for this review.
+A filament fault keeps the job page, names the lane and reason, and offers **Fix filament**:
 
-Pattern references, not claims of equivalent hardware features or formal commercial certification:
+1. **Unlock** (`MMU_UNLOCK`)
+2. **Load again** (`MMU_LOAD_RETRY`, from `mmu_recovery.cfg`), or **mark it loaded** (`MMU_RECOVER LOADED=1`)
 
-- [Bambu Lab A1 screen operation](https://wiki.bambulab.com/en/A1/screen-operation): filament selection and load/unload.
-- [Creality K2 filament operations](https://wiki.creality.com/en/k2-flagship-series/k2/spool-holder-filament):
-  explicit load/unload terminology and operation feedback.
-- [Prusa Pro HT90 touchscreen menu](https://help.prusa3d.com/article/lcd-menu-ht90_726409):
-  everyday print actions with detailed controls behind More.
+Each step is confirmed. **Resume** stays off until Happy Hare's `print_state` is no longer `pause_locked`, it is idle,
+and it reports filament in the nozzle. An ordinary pause just shows Resume.
 
-## Modern visual direction
+**This flow has not been run against a real fault.** It was built from the installed Happy Hare source and tested with
+simulated status. Watch the first one.
 
-The current revision removes neon outlines, corner brackets and coloured tile edges. Graphite surfaces, consistent
-14px corners, quieter navigation and the already-installed NanumSquare typeface establish hierarchy without ornamental
-frames. A solid, high-contrast primary action replaces the outlined control; its original icon uses matching dark ink.
-Smaller task icons, restrained typography and round true-colour spool swatches keep the screen clear at 800x480.
-The other three original themes use this same visual system with soft apricot, sage and blue accents.
+`mmu_recovery.cfg` now also refuses `MMU_LOAD_RETRY` while printing. That takes effect at the next Klipper restart.
 
-Two returning reviewers judged the refresh genuinely more modern. The usability review identified that bare-text
-secondary controls were too easy to mistake for captions; they now retain quiet tonal containers, including Cancel
-and the sidebar mode switch. Supporting text is slightly larger, and disabled controls retain distinct dimmed states.
-The follow-up usability review found no remaining deployment blocker in the revised home, paused and filament previews.
-These were static design reviews, not a new live runout/recovery cycle.
+## Safety rules the screen keeps
 
-This is a presentation change: Simple/Advanced switching, native confirmations, fault recovery, Spoolman assignments
-and printer macros retain their existing behavior. Stock appearance and full native Advanced controls remain available.
+- No file can be started while a print is running or paused (Klipper would replace a paused job).
+- The rail is disabled on the shutdown/error page, so it cannot hide Firmware Restart.
+- In the print question, Cancel holds the focus, Print is the wide button and Delete sits apart.
+- Lanes move only when idle with the nozzle empty. `Preload` parks a lane at the selector, it does not load the nozzle.
 
-## Actual touchscreen captures
+## Motion
 
-These are captures from the deployed printer, not layout mockups. The print screen shows the completed camera-mount
-job; no new print was started to take these images.
+Button states ease over 140 ms, pages fade in, and the progress line glides. **Appearance > Animation** turns all of
+it off, including the calibration guide clips.
 
-**Simple home**
+## Review
 
-![Simple home](screen-ux/home.png)
+Four independent review agents (visual design; task flow; accessibility and touch; motion and code) reviewed real GTK
+renders and the source over three to four rounds until each reported nothing blocking. That is a design review, not a
+test on hardware.
 
-**Machine**
+Left open:
 
-![Machine controls](screen-ux/machine.png)
+- The print question does not warn when the file's material differs from the loaded lane.
+- No "save Z offset" button after adjusting during a print, and no gantry-level tile.
+- KlipperScreen's own pages (Move, Extrude, Temperature, Adjust, print question) are restyled, not redesigned.
+- Rail and switch targets (about 9x7 mm) are small for gloves; guide clips have no pause button.
 
-**Files (native browser)**
+## Captures
 
-![Native file browser](screen-ux/files.png)
+Taken on the printer, idle:
 
-**Completed print**
+![Home](screen-ux/home.png)
+![Control](screen-ux/control.png)
+![Filament](screen-ux/filament.png)
+![One lane](screen-ux/lane.png)
+![More](screen-ux/more.png)
+![Appearance](screen-ux/settings.png)
+![Temperature](screen-ux/temperature.png)
+![Files](screen-ux/files.png)
+![Print question](screen-ux/print-confirm.png)
 
-![Completed print](screen-ux/completed-print.png)
+Rendered by the same GTK with **simulated** printer data; nothing was printed, paused or heated:
 
-**Full native advanced mode**
-
-![Advanced mode](screen-ux/advanced.png)
-
-**Guided first run**
-
+![Printing](screen-ux/printing-preview.png)
+![Paused on a runout](screen-ux/paused-preview.png)
+![Recovery steps](screen-ux/recovery-preview.png)
+![Complete](screen-ux/completed-preview.png)
+![Cancel question](screen-ux/cancel-preview.png)
 ![First run](screen-ux/welcome.png)
 
-**Filament**
+## Install, disable, check
 
-![Filament](screen-ux/filament.png)
-
-**Settings**
-
-![Settings](screen-ux/settings.png)
-
-## Active-state validation previews
-
-These are real native GTK widgets rendered at 800x480 with **simulated printer data**, including the actual
-KlipperScreen rail and add-on. They are not live print captures: no print was started, paused or cancelled to
-produce them. Active printing, long pause reasons, heat soaking, completion, cancellation and errors are checked
-at the native resolution, including at least 48px visible touch targets.
-
-**Printing (simulated data)**
-
-![Printing validation preview](screen-ux/printing-preview.png)
-
-**Paused (simulated data)**
-
-![Paused validation preview](screen-ux/paused-preview.png)
-
-**Native cancellation confirmation (simulated data, Keep printing is the default)**
-
-![Cancellation confirmation validation preview](screen-ux/cancel-preview.png)
-
-## Installation and fallback
-
-`tools/install-extras.sh` copies the panels, layout CSS and `addons/simple_ui.py`. It requires the installed
-KlipperScreen's native `_load_addons` hook and refuses unsupported versions rather than modifying upstream code.
-`enable_addons: True` in `[main]` enables the integration. Restart only KlipperScreen, while the printer is idle.
-No Klipper, Moonraker, Happy Hare or firmware upgrade is needed.
-
-To keep the application running but show the full native UI, select **Advanced**. To disable the integration entirely,
-set `enable_addons: False` in `[main]`, remove any saved `#~# enable_addons = ...` override, and restart only KlipperScreen.
-Select **KlipperScreen** or **Z-bolt** for the stock appearance. UI and appearance fallbacks are separate.
-
-The add-on routes only native `main_menu` and `job_status` panel loading and suppresses automatic opening of extrusion
-controls on pause in simple mode. It leaves upstream files, native file confirmation, alerts, emergency stop and
-advanced panels intact. Re-running the installer restores the integration after an upstream reinstall.
-
-## Validation
+`tools/install-extras.sh` copies the add-on, panels, themes and the Geist font. It needs KlipperScreen's `_load_addons`
+hook and `enable_addons: True` in `[main]`. Restart only KlipperScreen, with the printer idle. To disable the add-on,
+set `enable_addons: False` (also remove any saved `#~# enable_addons` line) and restart KlipperScreen.
+Which screens are shown is remembered in `klipperscreen/ui-state.json` (ignored by git).
 
 ```text
-python -m unittest discover -s tools -p test_simple_ui.py
-python -m unittest discover -s tools -p test_screen_themes.py
+python -m unittest discover -s tools -p test_simple_ui.py       # anywhere
+tools/render_screens.sh  <user@printer> <out dir> [theme]       # GTK tests and renders, simulated data
+tools/snapshot_screens.sh <user@printer> <out dir>              # captures from a second, throwaway KlipperScreen
 ```
 
-GTK interaction and layout checks must also run in the printer's existing KlipperScreen environment at 800x480,
-using simulated printer requests so no test heats, homes, pauses or cancels the real machine.
-On the Pi, use `DISPLAY=:0 ~/.KlipperScreen-env/bin/python -m unittest discover -s tools -p 'test_simple*.py'`.
+The snapshot tool only opens pages. It deliberately skips KlipperScreen's Input Shaper page, which reads the
+accelerometer as soon as it opens.

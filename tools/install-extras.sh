@@ -51,6 +51,13 @@ if [ -d "$PANELS" ]; then
   fi
   for f in "$CFG"/klipperscreen/panels/*.py; do put "$f" "$PANELS"; done
   for f in "$CFG"/klipperscreen/panels/*.css; do [ -f "$f" ] || continue; put "$f" "$PANELS"; done
+  # The themes' typeface. Without it they fall back to a system font, so it travels with them.
+  FONTS="${FONTS:-$HOME/.local/share/fonts/voron-ui}"
+  for f in "$CFG"/klipperscreen/fonts/*; do
+    [ -f "$f" ] || continue
+    put "$f" "$FONTS"
+  done
+  if [ "$check" != 1 ] && command -v fc-cache >/dev/null && [ -d "$FONTS" ]; then fc-cache "$FONTS"; fi
   [ -d "$STYLES/z-bolt/images" ] || { echo "KlipperScreen's stock z-bolt theme is missing" >&2; exit 1; }
   link z-bolt "$STYLES/KlipperScreen"
   for theme in "$CFG"/klipperscreen/themes/*; do
