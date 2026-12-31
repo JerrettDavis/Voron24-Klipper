@@ -114,6 +114,8 @@ Gates map to the work order. `[OP]` = operator physical step, `[GO]` = needs exp
 
 CAN builds on the Pi: `~/afc-lite-can-build-20261213/katapult/` (Katapult `v0.0.1-115-g3b973a4`, binary SHA-256 `52f9c281ccca2bcaf995cecaf2dfa95bec0c189a4e48c8cf97bb6381d5e63fc7`) and `~/afc-lite-can-build-20261213/klipper/` (Klipper `v0.13.0-697-g430a2a8a0`, binary SHA-256 `be4d7a7beace329fd2bc458a74533b2fea55555ed875f1d1504f25d7ab4a21e8`). Each directory contains its generated `.config` and `out/`.
 
+The `.config` files for these CAN builds are saved as `firmware/afc-lite-v1.1-can.config` and `firmware/afc-lite-v1.1-can-katapult.config`.
+
 ## Third board (2026-12-12)
 
 - Flashed the same verified binary to DFU serial `345833463033` at `0x08000000`. The download completed; `dfu-util` reported the same get_status error on reboot.
