@@ -39,8 +39,6 @@ class Base(sim.Base):
             if e == 'gcode:command_error': self.session = False
             for cb in self.events.get(e, ()): cb(*a)
         p.send_event = send
-        for name in printer_guard.PROBING:
-            p.gcode.commands[name] = lambda g, name=name: self.probe(name)
         p.objects['gcode_macro WIPE_NOZZLE'] = object()
         self.shaper = p.objects['input_shaper'] = Shaper()
         self.build()
@@ -55,6 +53,8 @@ class Base(sim.Base):
         return 'fine'
 
     def build(self, **o):
+        for name in printer_guard.PROBING:      # the stock commands again, not the wrappers of an earlier guard
+            self.p.gcode.commands[name] = lambda g, name=name: self.probe(name)
         self.p.gcode.commands.pop('PRINTER_GUARD', None); self.p.gcode.commands.pop('VIBRATION_CHECK', None)
         self.g = self.p.objects['printer_guard'] = printer_guard.PrinterGuard(sim.Config(self.p, **o))
         self.g._ready()
@@ -209,9 +209,74 @@ class Probe(Base):
         self.assertTrue(any('second try' in x for x in self.p.gcode.out))
         self.assertFalse(any('HEATER' in x for x in self.p.gcode.log))
 
-    def test_gives_up_with_the_original_error(self):
-        self.probe_errors = [SCATTER, SCATTER, SCATTER]
+    def test_gives_up_with_the_original_error_after_both_cleans(self):
+        self.hotend()
+        self.probe_errors = [SCATTER, SCATTER, SCATTER, SCATTER]
         with self.assertRaisesRegex(CommandError, 'samples_tolerance'): self.call(self.NAME)
+        self.assertEqual(len(self.runs), 3)
+
+    def hotend(self, target=150., gate=0, material_temp=245):
+        """A nozzle that takes a while to change temperature, and the few commands the hot clean adds."""
+        p, self.temp, self.events_log = self.p, [target, target], []
+        def status(t):
+            now, goal = self.temp
+            self.temp[0] = now + max(-20., min(20., goal - now))
+            return {'temperature': self.temp[0], 'target': goal}
+        p.objects['extruder'] = types.SimpleNamespace(get_status=status)
+        p.objects['mmu'] = types.SimpleNamespace(get_status=lambda t: {'gate': gate, 'gate_temperature': [material_temp] * 12},
+                                                 handle_mmu_error=lambda *a: None, is_mmu_paused=lambda: False)
+        p.objects['gcode_macro _BUCKET_GOTO'] = object()
+        def extra(line, args):
+            if line.startswith('M104'): self.temp[1] = float(line.split('S')[1])
+            if line.split()[0] in ('M104', 'M106', 'WIPE_NOZZLE', '_BUCKET_GOTO', 'G28'):
+                self.events_log.append((line, round(self.temp[0])))
+        p.extra = extra
+        self.build()
+
+    def test_hot_clean_after_the_quick_wipe_did_not_help(self):
+        self.hotend()
+        self.probe_errors = [SCATTER, SCATTER]
+        self.assertEqual(self.call(self.NAME), 'fine')
+        self.assertEqual(len(self.runs), 3)
+        lines = [l for l, _ in self.events_log]
+        hot, cool = lines.index('M104 S245'), lines.index('M104 S150')
+        self.assertLess(lines.index('_BUCKET_GOTO'), hot)                    # over the bucket before it gets hot
+        scrubs = [t for l, t in self.events_log[hot:cool] if l.startswith('WIPE')]
+        self.assertTrue(scrubs and min(scrubs) >= 242, scrubs)               # no scrubbing before the plastic is soft
+        self.assertEqual(lines[cool + 1], 'M106 S255')
+        self.assertTrue(any(l.startswith('WIPE') and t > 160 for l, t in self.events_log[cool:]))   # wipes while cooling
+        home = lines.index('G28 Z')
+        self.assertLessEqual(self.events_log[home][1], 153)                  # Tap: cool before the nozzle touches the bed
+        self.assertIn('M106 S0', lines[cool:home])
+        self.assertTrue(any('hot clean' in x for x in self.p.gcode.out))
+
+    def test_melt_temperature_follows_the_material_within_limits(self):
+        for material, melt in ((210, 220), (245, 245), (290, 250)):
+            self.hotend(material_temp=material); self.runs.clear(); self.probe_errors = [SCATTER, SCATTER]
+            self.call(self.NAME)
+            self.assertIn('M104 S%d' % melt, [l for l, _ in self.events_log])
+
+    def test_never_probes_hot_and_puts_the_old_target_back(self):
+        for target, probing in ((0., 150), (200., 150), (110., 110)):
+            self.hotend(target=target); self.runs.clear(); self.probe_errors = [SCATTER, SCATTER]
+            self.call(self.NAME)
+            lines = [l for l, _ in self.events_log]
+            self.assertIn('M104 S%d' % probing, lines)
+            self.assertEqual(self.temp[1], target)
+
+    def test_a_nozzle_that_does_not_cool_is_never_put_on_the_bed(self):
+        self.hotend()
+        stuck = self.p.objects['extruder'].get_status
+        self.p.objects['extruder'].get_status = lambda t: dict(stuck(t), temperature=245.)
+        self.probe_errors = [SCATTER, SCATTER]
+        with self.assertRaisesRegex(CommandError, 'samples_tolerance'): self.call(self.NAME)
+        self.assertNotIn('G28 Z', [l for l, _ in self.events_log])
+        self.assertEqual((len(self.runs), self.temp[1]), (2, 150.))
+
+    def test_hot_clean_can_be_switched_off(self):
+        self.build(deep_clean=False)
+        self.probe_errors = [SCATTER, SCATTER]
+        with self.assertRaises(CommandError): self.call(self.NAME)
         self.assertEqual(len(self.runs), 2)
 
     def test_failing_wipe_reports_the_probe_error(self):

@@ -6,8 +6,9 @@
 #   PRINTER_GUARD VIBRATION=0|1   check vibration before every print (saved)
 #   VIBRATION_CHECK               compare the resonances with the baseline now
 #
-# Rules it keeps: it never restarts Klipper, never resumes a paused print, never switches a heater on, and repeats a failed
-# command at most once. Every repair is reported. Its own failures are logged and never reach the print.
+# Rules it keeps: it never restarts Klipper and never resumes a paused print. The one heater it switches on is the nozzle, for
+# the hot clean when a probing command you started failed twice, and the old target is put back. Every repair is reported.
+# Its own failures are logged and never reach the print.
 # Connection errors at start-up are handled outside Klipper, by moonraker_components/printer_guard.py.
 import json, logging, os, time
 
@@ -17,6 +18,8 @@ from .vibration import Vibration
 
 MARK = "Printer guard: "
 PROBING = ('_BASE_QUAD_GANTRY_LEVEL', '_BASE_BED_MESH_CALIBRATE')    # Klippain's names for the stock commands
+# Hot clean: scrub at the material's temperature, held between these, and probe no hotter than Tap allows (it touches the bed)
+MELT_MIN, MELT_MAX, MELT_UNKNOWN, PROBE_MAX = 220., 250., 240., 150.
 
 
 class PrinterGuard:
@@ -26,6 +29,7 @@ class PrinterGuard:
         self.gcode = self.printer.lookup_object('gcode')
         self.cal = self.printer.load_object(config, 'cal_wizard')
         self.probe_retries = config.getint('probe_retries', 1, minval=0, maxval=2)
+        self.deep_clean = config.getboolean('deep_clean', True)
         self.dialogs = config.getboolean('dialogs', True)
         self.notifier = config.get('notifier', '')
         self.vibration_on = config.getboolean('vibration_check', False)
@@ -182,29 +186,90 @@ class PrinterGuard:
 
     # ---- probing ---------------------------------------------------------------------------
     def _probe_again(self, gcmd, run, name):
+        """A failed probing is tried again after a quick wipe, then once more after a hot clean, then the error stands."""
         left = self.probe_retries
-        while True:
-            try:
-                result = run(gcmd)
-            except self.printer.command_error as e:
-                if left <= 0 or 'exceed samples_tolerance' not in str(e) or self.printer.is_shutdown() or self.cal.stop_flag:
-                    raise
-                left -= 1
-                # Klipper closes the failed probing session on this event, which it sends only for errors that end a command.
-                # Without it the second try stops with "probe session mismatch"
-                self.printer.send_event('gcode:command_error')
+        deep = self.deep_clean and left > 0
+        target = None           # the nozzle target to put back after a hot clean
+        try:
+            while True:
                 try:
-                    self.gcode.respond_info(MARK + "the probe readings do not agree. Wiping the nozzle and trying once more.")
-                    self._wipe()
-                except Exception:
-                    logging.exception("printer_guard: wipe before the second try")
-                    raise e
-                continue
-            self.clear('probe_scatter')
-            self.clear('level_failed')
-            if left < self.probe_retries:
-                self._repaired('probe', "The second try after wiping the nozzle worked.")
-            return result
+                    result = run(gcmd)
+                except self.printer.command_error as e:
+                    if ((left <= 0 and not deep) or 'exceed samples_tolerance' not in str(e) or self.printer.is_shutdown()
+                            or self.cal.stop_flag):
+                        raise
+                    # Klipper closes the failed probing session on this event, which it sends only for errors that end a
+                    # command. Without it the next try stops with "probe session mismatch"
+                    self.printer.send_event('gcode:command_error')
+                    if left > 0:
+                        left -= 1
+                        try:
+                            self.gcode.respond_info(MARK + "the probe readings do not agree. Wiping the nozzle and trying once more.")
+                            self._wipe()
+                        except Exception:
+                            logging.exception("printer_guard: wipe before the second try")
+                            raise e
+                        continue
+                    deep = False
+                    try:
+                        target = self.printer.lookup_object('extruder').get_status(self.reactor.monotonic())['target']
+                        self.gcode.respond_info(MARK + "still no agreement. Doing a hot clean, homing Z and trying again.")
+                        self._hot_clean(target if 0 < target <= PROBE_MAX else PROBE_MAX)
+                    except Exception:
+                        logging.exception("printer_guard: hot clean")
+                        raise e
+                    continue
+                self.clear('probe_scatter')
+                self.clear('level_failed')
+                if left < self.probe_retries:
+                    hot = self.deep_clean and not deep
+                    self._repaired('probe', "Probing worked after a hot clean." if hot else "The second try after wiping the nozzle worked.")
+                return result
+        finally:
+            if target is not None and not self.printer.is_shutdown():
+                self.gcode.run_script_from_command("M104 S%.0f" % target)
+
+    def _melt_temperature(self, w):
+        mmu = w.status('mmu')
+        gate, temps = mmu.get('gate', -1), mmu.get('gate_temperature') or []
+        wanted = temps[gate] if 0 <= gate < len(temps) else MELT_UNKNOWN
+        return max(MELT_MIN, min(MELT_MAX, wanted))
+
+    def _hot_clean(self, probe_temp):
+        """Over the bucket, heat until the plastic is soft, scrub, then cool to probing temperature still scrubbing with
+        the part fan on, and home Z again with the clean nozzle. Raises rather than go on with a hot nozzle."""
+        w = Runtime(self.cal, None)
+        if w.status('toolhead')['homed_axes'] != 'xyz':
+            raise self.printer.command_error("not homed")
+        temperature = lambda: w.status('extruder')['temperature']
+        def wait_for(done, what, between):
+            end = self.reactor.monotonic() + 420.
+            for turn in range(400):
+                if done(temperature()):
+                    return
+                if self.reactor.monotonic() > end:
+                    break
+                between()
+            raise self.printer.command_error("hot clean: the nozzle did not %s" % what)
+        scrub = lambda: w.gcode("WIPE_NOZZLE FORCE=1\nM400")     # M400: one scrub at a time, then look at the temperature
+        melt = self._melt_temperature(w)
+        fan = w.status('fan').get('speed', 0.)
+        w.gcode("SAVE_GCODE_STATE NAME=printer_guard")
+        try:
+            w.go_centre(30.)
+            if self.printer.lookup_object('gcode_macro _BUCKET_GOTO', None) is not None:
+                w.gcode("_BUCKET_GOTO")
+            w.gcode("M104 S%.0f" % melt)
+            wait_for(lambda t: t >= melt - 3., "heat up", lambda: w.pause(1.))
+            scrub()
+            scrub()
+            w.gcode("M104 S%.0f\nM106 S255" % probe_temp)
+            wait_for(lambda t: t <= probe_temp + 3., "cool down", lambda: (scrub(), w.pause(1.)))
+            w.go_centre(30.)
+        finally:
+            w.gc.run_script_from_command("M106 S%d" % round(fan * 255))
+            w.gc.run_script_from_command("RESTORE_GCODE_STATE NAME=printer_guard")
+        w.gcode("G28 Z")
 
     def _wipe(self):
         w = Runtime(self.cal, None)
