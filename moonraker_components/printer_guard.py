@@ -13,7 +13,7 @@ import time
 
 # what klippy/serialhdl.py and klippy/mcu.py say when a board cannot be reached while starting; a config or CRC error is not one
 CONNECT = re.compile(r"mcu '([^']+)': (?:Unable to (?:connect|open)|Serial connection closed)"
-                     r"|Failed automated reset of MCU '([^']+)'|Unable to obtain '\w+' response|Timeout on connect", re.I)
+                     r"|Failed automated reset of MCU '([^']+)'|Can not update MCU '([^']+)' config as it is shutdown|Unable to obtain '\w+' response|Timeout on connect", re.I)
 LOST = re.compile(r"Lost communication with MCU '([^']+)'")
 WARN_ID = "printer_guard_connect"
 

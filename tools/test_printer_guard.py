@@ -602,6 +602,7 @@ class StartUp(unittest.TestCase):
 
     def test_every_way_a_board_can_fail_to_answer_at_start(self):
         for text in ("Failed automated reset of MCU 'unit0'", "Unable to obtain 'identify_response' response",
+                     "Can not update MCU 'mcu' config as it is shutdown",
                      "mcu 'mcu': Unable to open serial port"):
             self.restarts.clear(); self.g._ready()
             self.go('error', text)
