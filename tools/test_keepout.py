@@ -88,6 +88,9 @@ class ScanTest(unittest.TestCase):
         self.assertIn('cannot read', self.scan('G1 X1.2.3 Y10'))
         self.assertIsNone(self.scan('START_PRINT SIZE=1..2_3_4_5\nG10\nG11'))
 
+    def test_travel_arc_through_the_box(self):
+        self.assertIn('line 2', self.scan('G1 X80 Y60 Z1\nG3 X260 Y60 I90 J0'))
+
     def test_prime_line(self):
         self.assertIn('prime line', self.scan('START_PRINT SIZE=60_10_85_80'))
         self.assertIsNone(self.scan('START_PRINT SIZE=60_40_85_80'))

@@ -137,15 +137,14 @@ def scan(box, lines, tick=None):
                 extruding = b[3] > pos[3] + EPS
                 if box.inside(b):
                     return 'line %d: X%.1f Y%.1f Z%.1f is in the camera zone' % ((number,) + tuple(b[:3]))
-                if extruding and pos[0] is not None and pos[1] is not None:
+                arc = cmd in ('G2', 'G3')
+                if (extruding or arc) and pos[0] is not None and pos[1] is not None:
                     a = [pos[0], pos[1], pos[2] if pos[2] is not None else b[2], pos[3]]
-                    if cmd in ('G2', 'G3'):
-                        points = arc_points(a, b, words.get('I', 0.), words.get('J', 0.), cmd == 'G2')
-                    else:
-                        points = [b]
+                    points = arc_points(a, b, words.get('I', 0.), words.get('J', 0.), cmd == 'G2') if arc else [b]
                     for point in points:
-                        if box.hits(a, point):
-                            return 'line %d: extrusion through the camera zone' % number
+                        # the guard sees an arc as short straight moves: one ending inside stops even a travel
+                        if box.hits(a, point) if extruding else box.inside(point):
+                            return 'line %d: the move goes through the camera zone' % number
                         a = point
             pos = new
     return None
