@@ -1,0 +1,9 @@
+[Unit]
+Description=Set the CAN interface up again if it stopped
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/can0-watch
+# every 30 s: only problems belong in the journal
+SyslogLevel=warning
+LogLevelMax=notice

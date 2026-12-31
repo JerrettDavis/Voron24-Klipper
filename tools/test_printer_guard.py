@@ -495,20 +495,28 @@ class StartUp(unittest.TestCase):
     def setUp(self):
         spec = importlib.util.spec_from_file_location('mr_guard', os.path.join(sim.ROOT, 'moonraker_components', 'printer_guard.py'))
         self.m = importlib.util.module_from_spec(spec); spec.loader.exec_module(self.m)
-        async def nap(s): pass
+        self.naps, self.can_returns_after = [], None
+        async def nap(s):
+            if s >= 30:
+                self.naps.append(s)
+                if len(self.naps) == self.can_returns_after: self.can = 'up'
+                assert len(self.naps) < 50, 'never stops retrying'
         self.m.asyncio = types.SimpleNamespace(sleep=nap, get_running_loop=asyncio.get_running_loop)
         self.restarts, self.warnings, self.can = [], {}, 'up'
         async def do_restart(cmd): self.restarts.append(cmd)
+        self.print_state = 'standby'
+        async def query_objects(objects, default=None):
+            return default if self.print_state is None else {'print_stats': {'state': self.print_state}}
         class State:
             def __init__(s, name, message): s.name, s.message = name, message
             def __str__(s): return s.name
         self.State = State
         self.conn = types.SimpleNamespace(state=None)
-        parts = {'klippy_connection': self.conn, 'klippy_apis': types.SimpleNamespace(do_restart=do_restart)}
+        parts = {'klippy_connection': self.conn, 'klippy_apis': types.SimpleNamespace(do_restart=do_restart, query_objects=query_objects)}
         server = types.SimpleNamespace(register_event_handler=lambda *a: None, lookup_component=parts.get,
                                        add_warning=lambda t, warn_id: self.warnings.__setitem__(warn_id, t),
                                        remove_warning=lambda i: self.warnings.pop(i, None))
-        cfg = types.SimpleNamespace(get_server=lambda: server, get=lambda k, d: d, getint=lambda k, d, **kw: d, getfloat=lambda k, d, **kw: 3.)
+        cfg = types.SimpleNamespace(get_server=lambda: server, get=lambda k, d: d, getint=lambda k, d, **kw: d, getfloat=lambda k, d, **kw: d)
         self.g = self.m.PrinterGuard(cfg)
         self.g._can_state = lambda: self.can
 
@@ -516,26 +524,66 @@ class StartUp(unittest.TestCase):
         self.conn.state = self.State(name, message)
         for _ in range(times): asyncio.run(self.g._recover())
 
-    def test_restarts_twice_then_explains(self):
-        self.go('error', "mcu 'unit0': Unable to connect\nOnce the underlying issue is corrected", 4)
-        self.assertEqual(self.restarts, ['FIRMWARE_RESTART'] * 2)
+    def test_restarts_twice_quickly_then_keeps_trying_ever_slower(self):
+        down = "mcu 'unit0': Unable to connect\nOnce the underlying issue is corrected"
+        self.go('error', down, 2)
+        self.assertEqual((len(self.restarts), self.naps, self.warnings), (2, [], {}))
+        self.go('error', down, 5)
+        self.assertEqual(self.restarts, ['FIRMWARE_RESTART'] * 7)
+        self.assertEqual(self.naps, [60., 120., 240., 300., 300.])
         self.assertIn('unit0', self.warnings[self.m.WARN_ID])
         self.g._ready()
         self.assertEqual((self.warnings, self.g.tries), ({}, 0))
 
-    def test_never_after_a_shutdown_or_a_config_error(self):
+    def test_every_way_a_board_can_fail_to_answer_at_start(self):
+        for text in ("Failed automated reset of MCU 'unit0'", "Unable to obtain 'identify_response' response",
+                     "mcu 'mcu': Unable to open serial port"):
+            self.restarts.clear(); self.g._ready()
+            self.go('error', text)
+            self.assertEqual(self.restarts, ['FIRMWARE_RESTART'], text)
+
+    def test_never_for_an_emergency_stop_a_fault_or_a_config_error(self):
         self.go('shutdown', "Shutdown due to webhooks request")
-        self.go('shutdown', "Lost communication with MCU 'unit0'")
-        self.go('shutdown', "mcu 'unit0': Unable to connect")
+        self.go('shutdown', "Heater extruder not heating at expected rate")
+        self.go('shutdown', "MCU 'unit0' shutdown: Timer too close")
         self.go('error', "Option 'foo' is not valid in section 'bar'")
+        self.go('error', "MCU 'unit0' CRC does not match config")
         self.go('ready', "Printer is ready")
         self.assertEqual((self.restarts, self.warnings), ([], {}))
 
-    def test_no_restart_without_the_can_bus(self):
+    def test_waits_for_the_can_bus_to_come_back(self):
         for self.can, word in (('missing', 'USB'), ('down', 'terminators')):
+            self.restarts.clear(); self.naps.clear(); self.can_returns_after = 2; seen = []
+            self.g.server.add_warning = lambda t, warn_id: seen.append(t)
             self.go('error', "mcu 'toolhead': Unable to connect")
-            self.assertIn(word, self.warnings[self.m.WARN_ID])
+            self.assertIn(word, seen[0])
+            self.assertEqual(self.restarts, ['FIRMWARE_RESTART'])
+            self.g._ready()
+
+    def test_a_board_lost_while_idle_is_restarted(self):
+        self.go('shutdown', "Lost communication with MCU 'bt_middle'\nOnce the underlying issue is corrected")
+        self.assertEqual(self.restarts, ['FIRMWARE_RESTART'])
+
+    def test_a_board_lost_during_a_print_is_left_alone(self):
+        for self.print_state in ('printing', 'paused', 'error', None):
+            self.warnings.clear()
+            self.go('shutdown', "Lost communication with MCU 'bt_middle'")
+            self.assertIn('not restarted', self.warnings[self.m.WARN_ID])
         self.assertEqual(self.restarts, [])
+
+    def test_a_flapping_link_is_restarted_less_often_but_never_given_up(self):
+        for _ in range(6):
+            self.go('shutdown', "Lost communication with MCU 'bt_middle'")
+        self.assertEqual(len(self.restarts), 6)
+        self.assertEqual(self.naps, [300.] * 3)
+
+    def test_the_start_and_shutdown_events_are_listened_to(self):
+        names = []
+        self.g.server.register_event_handler = lambda n, f: names.append(n)
+        cfg = types.SimpleNamespace(get_server=lambda: self.g.server, get=lambda k, d: d, getint=lambda k, d, **kw: d,
+                                    getfloat=lambda k, d, **kw: d)
+        self.m.PrinterGuard(cfg)
+        self.assertLessEqual({'server:klippy_started', 'server:klippy_shutdown'}, set(names))
 
 
 if __name__ == '__main__':

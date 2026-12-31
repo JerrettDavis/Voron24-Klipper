@@ -68,11 +68,16 @@ step_extras() {
 }
 
 step_can0() {
-  say "can0 interface"
-  src="$CFG/tools/system/can0"
-  if cmp -s "$src" /etc/network/interfaces.d/can0 2>/dev/null; then echo "already installed"; return 0; fi
-  run sudo cp "$src" /etc/network/interfaces.d/can0
-  echo "Bring it up with: sudo ifup can0   (or reboot)"
+  say "can0 interface and its watchdog"
+  sys="$CFG/tools/system"
+  if ! cmp -s "$sys/can0" /etc/network/interfaces.d/can0 2>/dev/null; then
+    run sudo cp "$sys/can0" /etc/network/interfaces.d/can0
+    echo "Bring it up with: sudo ifup can0   (or reboot)"
+  fi
+  run sudo install -m 755 "$sys/can0-watch.sh" /usr/local/bin/can0-watch
+  run sudo cp "$sys/can0-watch.service" "$sys/can0-watch.timer" /etc/systemd/system/
+  run sudo systemctl daemon-reload
+  run sudo systemctl enable --now can0-watch.timer
 }
 
 step_boxturtle() {
