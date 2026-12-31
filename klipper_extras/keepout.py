@@ -8,7 +8,7 @@ import os
 import re
 
 EPS = 1e-6
-WORD = re.compile(r'([XYZEIJ])\s*([-+]?(?:\d+\.?\d*|\.\d+))')
+WORD = re.compile(r'([A-Z*])\s*([^A-Z*\s]*)')   # letter and whatever number follows it
 # as Klipper reads it: an optional line number, and no space needed after the command
 MOVE = re.compile(r'(?:N\d+\s*)?(G0|G1|G2|G3|G92|G90|G91|M82|M83)(?![\d.])(.*)')
 SIZE = re.compile(r'\bSIZE=((?:\d+(?:\.\d+)?_){3}\d+(?:\.\d+)?)(?![\w.])')
@@ -121,8 +121,9 @@ def scan(box, lines, tick=None):
         elif cmd in ('M82', 'M83'):
             absolute_e = cmd == 'M82'
         elif cmd in ('G0', 'G1', 'G2', 'G3', 'G92'):
-            words = {k: float(v) for k, v in WORD.findall(rest)}
-            if re.search('[XYZE]', WORD.sub('', rest)):
+            try:
+                words = {k: float(v) for k, v in WORD.findall(rest) if k in 'XYZEIJ'}
+            except ValueError:
                 return 'line %d: cannot read this move, so it cannot be checked' % number
             new = list(pos)
             for index, axis in enumerate('XYZ'):
