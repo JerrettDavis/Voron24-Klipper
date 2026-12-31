@@ -4,10 +4,14 @@
 # Not covered: moves that bypass G-code (QGL and bed mesh probing), which are configured to stay clear.
 import logging
 import math
+import os
 import re
 
 EPS = 1e-6
-WORD = re.compile(r'([XYZEIJ])\s*(-?\d*\.?\d+)')
+WORD = re.compile(r'([XYZEIJ])\s*([-+]?(?:\d+\.?\d*|\.\d+))')
+# as Klipper reads it: an optional line number, and no space needed after the command
+MOVE = re.compile(r'(?:N\d+\s*)?(G0|G1|G2|G3|G92|G90|G91|M82|M83)(?![\d.])(.*)')
+SIZE = re.compile(r'\bSIZE=((?:\d+(?:\.\d+)?_){3}\d+(?:\.\d+)?)(?![\w.])')
 
 
 class Box:
@@ -103,10 +107,11 @@ def scan(box, lines, tick=None):
         line = raw.split(';', 1)[0].strip().upper()
         if not line:
             continue
-        cmd = line.split()[0]
+        move = MOVE.match(line)
+        cmd, rest = move.groups() if move else (line.split()[0], '')
         if cmd == 'START_PRINT':
             absolute, absolute_e = True, False      # the macro leaves G90 / M83
-            size = re.search(r'\bSIZE=([\d.]+_[\d.]+_[\d.]+_[\d.]+)', line)
+            size = SIZE.search(line)
             if size and size.group(1) != '0_0_0_0':
                 a, b = prime_line(box, size.group(1))
                 if box.hits(a, b):
@@ -116,7 +121,9 @@ def scan(box, lines, tick=None):
         elif cmd in ('M82', 'M83'):
             absolute_e = cmd == 'M82'
         elif cmd in ('G0', 'G1', 'G2', 'G3', 'G92'):
-            words = {k: float(v) for k, v in WORD.findall(line[len(cmd):])}
+            words = {k: float(v) for k, v in WORD.findall(rest)}
+            if re.search('[XYZE]', WORD.sub('', rest)):
+                return 'line %d: cannot read this move, so it cannot be checked' % number
             new = list(pos)
             for index, axis in enumerate('XYZ'):
                 if axis in words:
@@ -190,14 +197,17 @@ class Keepout:
         sdcard = self.printer.lookup_object('virtual_sdcard')
         if self.enabled and not sdcard.is_active():   # busy: let the SD card code say so, without stalling the print
             name = gcmd.get('FILENAME').lstrip('/')
-            path = '%s/%s' % (sdcard.sdcard_dirname, name)
+            # the same lookup the SD card code does, so both read the same file
+            files = {f.lower(): f for f, size in sdcard.get_file_list(check_subdirs=True)}
+            if name.lower() not in files:
+                raise gcmd.error('Keep-out: no print file named %s' % name)
             gcmd.respond_info('keep-out: checking %s...' % name)
             try:
-                with open(path, errors='replace') as f:
+                with open(os.path.join(sdcard.sdcard_dirname, files[name.lower()]), errors='replace') as f:
                     problem = scan(self.box, f, tick=lambda: self.reactor.pause(self.reactor.monotonic() + .001))
-            except OSError:
-                logging.exception('keepout: could not check %s', path)   # the SD card code reports a bad name
-                problem = None
+            except (OSError, ValueError, OverflowError):
+                logging.exception('keepout: could not check %s', name)
+                raise gcmd.error('Keep-out: could not check %s, so not printing it (see klippy.log)' % name)
             if problem:
                 raise gcmd.error('Keep-out: not printing %s, %s. Move the part and slice again.' % (name, problem))
         self.print_file(gcmd)

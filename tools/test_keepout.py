@@ -82,6 +82,12 @@ class ScanTest(unittest.TestCase):
     def test_g90_does_not_change_extrusion_mode(self):
         self.assertIn('line 6', self.scan('M83\nG90\nG1 X25 Y10 Z1\nG1 X80 Y10 E5\nG1 X25 Y10\nG1 X325 Y10 E1'))
 
+    def test_lines_klipper_accepts_are_checked(self):
+        for move in ('G1X325Y10E1', 'N7 G1 X325 Y10 E1', 'G1 X+325 Y10 E1', 'g1 x325 y10 e1'):
+            self.assertIn('line 3', self.scan('M83\nG1 X25 Y10 Z1\n' + move), move)
+        self.assertIn('cannot read', self.scan('G1 X1.2.3 Y10'))
+        self.assertIsNone(self.scan('START_PRINT SIZE=1..2_3_4_5\nG10\nG11'))
+
     def test_prime_line(self):
         self.assertIn('prime line', self.scan('START_PRINT SIZE=60_10_85_80'))
         self.assertIsNone(self.scan('START_PRINT SIZE=60_40_85_80'))
