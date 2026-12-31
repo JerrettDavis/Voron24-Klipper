@@ -72,6 +72,18 @@ class ZMemoryTest(unittest.TestCase):
         m._timer(0)
         self.assertFalse(os.path.exists(self.path))
 
+    def test_probe_homing_is_recorded_once_the_probe_move_ends(self):
+        m = self.make()
+        probe = type('Move', (), {'endstops': [(None, 'probe')]})()
+        m._move_begin(probe)
+        self.fake.z = 465.               # the made-up start position of a homing move
+        m._timer(0)
+        self.assertFalse(os.path.exists(self.path))
+        m._move_end(probe)
+        self.fake.z = 10.
+        m._timer(0)
+        self.assertEqual(self.make().get_status(0)['z'], 10.)
+
     def test_records_after_z_home_and_stops_at_motor_off(self):
         m = self.make()
         m._homed(Axes(2), [])
