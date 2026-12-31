@@ -22,10 +22,13 @@ class ZMemory:
         self.synced_path = SYNCED
         self.z_max = None
         self.trusted = False
+        self.probing = False
         self.lock = threading.Lock()
         self.z, self.stamp = self._load()
         self.printer.register_event_handler('klippy:ready', self._ready)
         self.printer.register_event_handler('homing:home_rails_end', self._homed)
+        self.printer.register_event_handler('homing:homing_move_begin', self._move_begin)
+        self.printer.register_event_handler('homing:homing_move_end', self._move_end)
         self.printer.register_event_handler('stepper_enable:motor_off', self._motor_off)
         self.printer.lookup_object('gcode').register_command(
             'Z_MEMORY_FORGET', self.cmd_FORGET,
@@ -62,7 +65,7 @@ class ZMemory:
         return z is not None and self.z_max is not None and z > self.z_max - self.margin
 
     def _sample(self, eventtime, force=False):
-        if not self.trusted:
+        if not self.trusted or self.probing:
             return
         toolhead = self.printer.lookup_object('toolhead')
         if 'z' not in toolhead.get_status(eventtime)['homed_axes']:
@@ -87,6 +90,21 @@ class ZMemory:
         if 2 in homing_state.get_axes():
             self.trusted = True
             self._sample(self.reactor.monotonic(), force=True)
+
+    # Klipper homes Z with the probe without sending home_rails_end, so watch the probe moves themselves
+    @staticmethod
+    def _is_probe(hmove):
+        return any(name == 'probe' for _, name in hmove.endstops)
+
+    def _move_begin(self, hmove):
+        # the position is made up while the probe is still looking for the bed
+        if self._is_probe(hmove):
+            self.probing = True
+
+    def _move_end(self, hmove):
+        if self._is_probe(hmove):
+            self.probing = False
+            self.trusted = True
 
     def _motor_off(self, *args):
         self._sample(self.reactor.monotonic(), force=True)
