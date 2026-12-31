@@ -79,6 +79,9 @@ class ScanTest(unittest.TestCase):
         self.assertIn('line 3', self.scan('M83\nG1 X80 Y60 Z1\nG3 X260 Y60 I90 J0 E5'))
         self.assertIsNone(self.scan('M83\nG1 X80 Y60 Z1\nG2 X260 Y60 I90 J0 E5'))
 
+    def test_g90_does_not_change_extrusion_mode(self):
+        self.assertIn('line 6', self.scan('M83\nG90\nG1 X25 Y10 Z1\nG1 X80 Y10 E5\nG1 X25 Y10\nG1 X325 Y10 E1'))
+
     def test_prime_line(self):
         self.assertIn('prime line', self.scan('START_PRINT SIZE=60_10_85_80'))
         self.assertIsNone(self.scan('START_PRINT SIZE=60_40_85_80'))

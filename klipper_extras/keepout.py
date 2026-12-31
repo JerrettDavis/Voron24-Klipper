@@ -105,13 +105,14 @@ def scan(box, lines, tick=None):
             continue
         cmd = line.split()[0]
         if cmd == 'START_PRINT':
+            absolute, absolute_e = True, False      # the macro leaves G90 / M83
             size = re.search(r'\bSIZE=([\d.]+_[\d.]+_[\d.]+_[\d.]+)', line)
             if size and size.group(1) != '0_0_0_0':
                 a, b = prime_line(box, size.group(1))
                 if box.hits(a, b):
                     return 'line %d: the prime line for this print would run through the camera zone' % number
         elif cmd in ('G90', 'G91'):
-            absolute = absolute_e = cmd == 'G90'
+            absolute = cmd == 'G90'                 # M82/M83 survives this, as in Klipper
         elif cmd in ('M82', 'M83'):
             absolute_e = cmd == 'M82'
         elif cmd in ('G0', 'G1', 'G2', 'G3', 'G92'):
@@ -122,7 +123,7 @@ def scan(box, lines, tick=None):
                     base = 0. if absolute or cmd == 'G92' else (pos[index] or 0.)
                     new[index] = base + words[axis]
             if 'E' in words:
-                new[3] = words['E'] if absolute_e or cmd == 'G92' else pos[3] + words['E']
+                new[3] = words['E'] if (absolute and absolute_e) or cmd == 'G92' else pos[3] + words['E']
             if cmd != 'G92' and new[0] is not None and new[1] is not None:
                 b = [new[0], new[1], new[2] if new[2] is not None else 0., new[3]]
                 extruding = b[3] > pos[3] + EPS
@@ -186,10 +187,11 @@ class Keepout:
             self.last = point
 
     def cmd_PRINT(self, gcmd):
-        if self.enabled:
-            sdcard = self.printer.lookup_object('virtual_sdcard')
+        sdcard = self.printer.lookup_object('virtual_sdcard')
+        if self.enabled and not sdcard.is_active():   # busy: let the SD card code say so, without stalling the print
             name = gcmd.get('FILENAME').lstrip('/')
             path = '%s/%s' % (sdcard.sdcard_dirname, name)
+            gcmd.respond_info('keep-out: checking %s...' % name)
             try:
                 with open(path, errors='replace') as f:
                     problem = scan(self.box, f, tick=lambda: self.reactor.pause(self.reactor.monotonic() + .001))
