@@ -28,10 +28,14 @@ Where a picture helps, the Calibrate page also has **Show me**: a short 3D film 
 |---|---|---|
 | Probe readings scatter while levelling or meshing | lifts, wipes the nozzle, repeats the command | once per command, then the original error. 3 repairs in a week are reported |
 | A tool change fails in the MMU | Happy Hare unloads and loads again (`retry_tool_change_on_error: 1`) | once, then it pauses. 3 in a week are reported |
-| Klipper cannot reach a board at start-up | Moonraker waits for the CAN bus, then does a firmware restart | twice, then a warning with what to check |
+| Klipper cannot reach a board at start-up | Moonraker waits for the CAN bus, then does a firmware restart | twice quickly, then ever slower (up to every 5 minutes) until it answers |
+| A board drops out while nothing is printing | firmware restart | at once 3 times an hour, after that every 5 minutes, with what to check |
+| The CAN interface is down, stuck in bus-off, or was re-plugged | `can0-watch.timer` sets it up again within 30 s (`tools/system/`, install with `tools/restore.sh can0`) | - |
 | Resonance shifted a little since the baseline | the filter follows for this print; the saved one returns afterwards | up to 8 % |
 
-It **never** restarts after a shutdown (that can be the emergency stop or a heater fault), never resumes a paused print, never switches a
+It **never** restarts after an emergency stop, a heater fault or any shutdown other than lost communication, never restarts
+a lost board during a print, never resumes a paused print, never switches a heater on, and never moves filament unless you
+press a button. A board that is hung or unpowered still needs a power cycle: no restart reaches it.
 heater on, and never moves filament unless you press the button.
 
 ## What it recognises
