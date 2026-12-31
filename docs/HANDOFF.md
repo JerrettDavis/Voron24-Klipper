@@ -164,3 +164,25 @@ The machine has a **nozzle brush and a purge bucket**. Goal: Bambu-style automat
 
 ## Tools (all in `tools/`)
 `validate.sh` (read-only health check) · `restore.sh` (rebuild; `--dry-run`) · `backup-calibration.sh [--push]` (commit calibration files) · `tune_homing_speed.py` (homing speed/SGTHRS search with travel+camera checks) · `tune_travel_accel.py` (lost-step accel test) · `system/can0`. Firmware configs in `firmware/` (octopus, mmb, sb2040).
+
+## Session 2026-12-31 - touchscreen redesign, fault recovery, IR camera
+
+Done, on `main` and on the printer: the touchscreen redesign (`docs/SCREEN_UX.md`), automatic recovery from board and CAN
+faults and the hot nozzle clean (`docs/PRINTER_GUARD.md`), host files and CAN firmware configs (`tools/system/host/`,
+`firmware/`). The Pi's checkout is updated with `git reset --mixed origin/main` and a checkout of the changed files, never
+`reset --hard`: live data differs there on purpose.
+
+Not yet proven on the machine (watch the first time):
+- the touchscreen's "Fix filament" page, against a real filament fault
+- automatic restart of a lost board, and the hot clean
+- camera keep-out in motion (cutter approach, homing from the pin, QGL, mesh)
+
+Open:
+- `bt_middle` dropped off CAN at 10:09 and needed a power cycle. Cause unknown: check its CAN plug and supply.
+- No restart reaches a hung or unpowered board (an automatic power cycle through Home Assistant was proposed, not agreed).
+  Klipper does not start without every configured board; there is no fallback config without the Box Turtle.
+- `/webcam/` has no login (standard Mainsail nginx).
+- Offered: a one-tap "Clean nozzle" move to the front.
+- The print question on the screen does not warn when the file's material differs from the loaded lane.
+- Agents: never send `M109` cool-downs while someone is at the printer (the queue blocks and clicks pile up).
+
