@@ -26,7 +26,7 @@ Where a picture helps, the Calibrate page also has **Show me**: a short 3D film 
 
 | Problem | Action | Limit |
 |---|---|---|
-| Probe readings scatter while levelling or meshing | lifts, wipes the nozzle, repeats the command | once per command, then the original error. 3 repairs in a week are reported |
+| Probe readings scatter while levelling or meshing | lifts, wipes the nozzle, repeats the command. If it fails again: **hot clean** (below), homes Z and repeats once more | one of each per command, then the original error and the dialog. 3 repairs in a week are reported |
 | A tool change fails in the MMU | Happy Hare unloads and loads again (`retry_tool_change_on_error: 1`) | once, then it pauses. 3 in a week are reported |
 | Klipper cannot reach a board at start-up | Moonraker waits for the CAN bus, then does a firmware restart | twice quickly, then ever slower (up to every 5 minutes) until it answers |
 | A board drops out while nothing is printing | firmware restart | at once 3 times an hour, after that every 5 minutes, with what to check |
@@ -34,9 +34,18 @@ Where a picture helps, the Calibrate page also has **Show me**: a short 3D film 
 | Resonance shifted a little since the baseline | the filter follows for this print; the saved one returns afterwards | up to 8 % |
 
 It **never** restarts after an emergency stop, a heater fault or any shutdown other than lost communication, never restarts
-a lost board during a print, never resumes a paused print, never switches a heater on, and never moves filament unless you
-press a button. A board that is hung or unpowered still needs a power cycle: no restart reaches it.
-heater on, and never moves filament unless you press the button.
+a lost board during a print, never resumes a paused print, never switches a heater on except the nozzle for a hot clean, and
+never moves filament unless you press a button. A board that is hung or unpowered still needs a power cycle: no restart reaches it.
+
+## Hot clean
+Only after a probing command already failed, was wiped and failed again:
+1. The head goes over the purge bucket and the nozzle heats to the loaded material's temperature, held between 220 and 250 °C.
+2. Once there, it scrubs on the brush.
+3. The target drops to the probing temperature (what was set before, at most 150 °C because Tap touches the bed), the part
+   fan runs at full, and the scrubbing goes on until the nozzle has cooled.
+4. Z is homed again and the command is repeated. The old nozzle target and fan speed are put back.
+
+If the nozzle does not heat or cool in time, nothing is probed. `deep_clean: False` in `[printer_guard]` switches it off.
 
 ## What it recognises
 
