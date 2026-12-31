@@ -50,9 +50,8 @@
   "time": 1791856800
  },
  "level": {
-  "source": "before the wizards",
-  "summary": "level to 0.009 mm hot, probe repeats to 0.0015 mm",
-  "time": 1798167600
+  "summary": "probe scatter 0.0028 mm",
+  "time": 1798700800
  },
  "limits": {
   "source": "before the wizards",

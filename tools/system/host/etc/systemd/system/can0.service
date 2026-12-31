@@ -1,0 +1,15 @@
+[Unit]
+Description=Bring up CAN0 interface for Klipper
+After=network-pre.target
+Wants=network-pre.target
+Before=klipper.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/sbin/ip link set can0 up type can bitrate 1000000
+ExecStartPost=/sbin/ip link set can0 txqueuelen 1024
+ExecStop=/sbin/ip link set can0 down
+
+[Install]
+WantedBy=multi-user.target
